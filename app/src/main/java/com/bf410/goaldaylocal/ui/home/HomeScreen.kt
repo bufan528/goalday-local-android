@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.ui.calendar.CalendarViewModel
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -802,7 +802,7 @@ private fun TaskLine(
 ) {
     var rowOrigin by remember(entry.id) { mutableStateOf(Offset.Zero) }
     val haptic = LocalHapticFeedback.current
-    // 勾选多巴胺动画：完成瞬间图标从 0.6 弹到 1.0（spring 过冲），仿 Things 3 完成反馈
+    // 勾选多巴胺动画：完成瞬间图标从 0.6 弹到 1.0（spring 过冲）
     val bounce = remember(entry.id) { Animatable(1f) }
     LaunchedEffect(entry.completed) {
         if (entry.completed) {

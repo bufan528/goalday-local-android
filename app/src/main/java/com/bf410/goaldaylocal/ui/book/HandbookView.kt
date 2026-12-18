@@ -50,7 +50,7 @@ private val FabricBackground = Brush.verticalGradient(
 )
 
 @Composable
-fun OriginalHandbookView(
+fun HandbookView(
     scheduleEntries: List<ScheduleEntry> = emptyList(),
     onToggleCompleted: (String) -> Unit = {},
     modifier: Modifier = Modifier,

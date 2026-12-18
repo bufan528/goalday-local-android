@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 
 /**
- * 日记图片统一落盘：复制到应用私有 diary_images/ 后存绝对路径（对照记录页同名逻辑）。
  *
  * 书侧之前直存 content://，权限丢失/重启后即不可读；改走物理复制后，书内展示、
  * 记录页回显与长图导出统一走 File 解码，不再依赖外部 uri 权限。

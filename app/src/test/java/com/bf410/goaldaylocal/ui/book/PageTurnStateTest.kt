@@ -194,7 +194,6 @@ class PageTurnStateTest {
 
     @Test
     fun handbook_turn_pivots_from_spine_not_outer_book_edge() {
-        // 对照原版 RenderPages：全部 TransformOrigin(0, 0.5f) 绕书脊
         assertEquals(0f, turnTransformOriginX(TurnProfile.HANDBOOK, TurnDirection.NEXT), 0.0001f)
         assertEquals(0f, turnTransformOriginX(TurnProfile.HANDBOOK, TurnDirection.PREVIOUS), 0.0001f)
         assertEquals(0f, turnTransformOriginX(TurnProfile.DEFAULT, TurnDirection.NEXT), 0.0001f)

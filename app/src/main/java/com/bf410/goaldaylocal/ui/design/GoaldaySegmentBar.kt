@@ -1,4 +1,4 @@
-package com.bf410.goaldaylocal.ui.replica
+package com.bf410.goaldaylocal.ui.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

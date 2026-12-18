@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 对照原版 `DiaryWidgetUpdateService` + `WidgetUtils.formatStr`：
  * 标题 `M月d日 EEE`，正文去 img 截 50 字，为空回落占位。
  */
 class DiaryAddWidgetTest {
@@ -43,9 +42,7 @@ class DiaryAddWidgetTest {
         assertEquals(placeholder, diaryWidgetContent("", placeholder))
         assertEquals(placeholder, diaryWidgetContent("   ", placeholder))
         assertEquals("开心", diaryWidgetContent("开心", placeholder))
-        // img 标签去除（对照 WidgetUtils.formatStr 的 <img> 正则）
         assertEquals("abc", diaryWidgetContent("a<img src=\"x\"/>bc", placeholder))
-        // 50 字截断（对照 formatStr(content, 50)，无省略号）
         val long = "字".repeat(80)
         val out = diaryWidgetContent(long, placeholder)
         assertEquals(50, out.length)
@@ -70,7 +67,6 @@ class DiaryAddWidgetTest {
 
     @Test
     fun local_build_is_never_locked() {
-        // 本地版无 VIP 门槛（对照原版锁形遮罩分支，结构保留）
         assertFalse(isDiaryWidgetLocked())
         assertTrue(MAX_CONTENT_CHARS == 50)
     }

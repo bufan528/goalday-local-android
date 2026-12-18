@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.content.ContextCompat
 import com.bf410.goaldaylocal.data.ScheduleEntry
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import java.time.Instant
 import java.time.LocalDate
 import java.time.DayOfWeek

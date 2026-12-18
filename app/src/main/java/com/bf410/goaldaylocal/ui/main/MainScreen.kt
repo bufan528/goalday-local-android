@@ -155,8 +155,8 @@ import com.bf410.goaldaylocal.ui.calendar.dayEntryTimeRank
 import com.bf410.goaldaylocal.ui.book.diaryPromptOffsetKey
 import com.bf410.goaldaylocal.ui.book.journalPromptFor
 import com.bf410.goaldaylocal.ui.book.randomPromptOffset
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
 import com.tencent.mmkv.MMKV
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -172,7 +172,6 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.saveable.Saver
 import java.util.Locale
 
-/** 跨午夜自动刷新的"今天"（对照原版行为：日期过期后界面自动切到新的一天，无需重启进程） */
 @Composable
 private fun rememberToday(): LocalDate {
     var today by remember { mutableStateOf(LocalDate.now()) }
@@ -186,16 +185,12 @@ private fun rememberToday(): LocalDate {
 }
 
 /**
- * 原版主界面 1:1 复刻（对照原版真机截图与布局）。
  *
  * 信息架构：
  * - 顶部文字 Tab："N周 ▼"(周选择器，弹周历) | "记录"(选中时显示"M月D日") | "清单"，bg #E5DAD4
- *   行内编辑时顶栏变为右上角黑色「完成」按钮（对照原版截图）
  * - 周 Tab：左侧周日期列（今日黑底圆角高亮），任意一天点空白即可行内新增条目；
  *   条目 = 圆形勾选框(○/黑底白勾☑) + 文字（完成加删除线）；右侧任务池
- * - 记录 Tab：一日一问提示语 + 日记编辑（非编辑态无底栏，对照原版）；
  *   内容以结构化格式存储，自动把当日已完成日程写入「今日完成」供书内渲染卡片
- * - 清单 Tab：专题卡片（色块 + 名称 + 进度 x/y）+ FAB（+ 与 💡 只在本 Tab，对照原版）
  */
 // 深色自适应：主界面所有颜色接 LocalGoaldayDarkMode（修复硬编码浅色）
 private val MainTabBarBg: Color @Composable get() =
@@ -209,7 +204,6 @@ private val WeekBandBg: Color @Composable get() =
 private val TodayCoral = Color(0xFFF66061)
 private val TodayBlack: Color @Composable get() =
     if (LocalGoaldayDarkMode.current) Color(0xFFF66061) else Color(0xFF1E1E1E)
-// 对照原版周视图右侧任务池：统一粉橙小方块（主品牌色 #F79941）
 private val PoolBullet = Color(0xFFF79941)
 private val EntryCircle: Color @Composable get() =
     if (LocalGoaldayDarkMode.current) Color(0xFFB9B1A7) else Color(0xFF3A3A3A)
@@ -246,7 +240,6 @@ private const val POOL_PRESS_ANIM_MS = 160
 
 /**
  * 跨界面导航桥：书内点页 → 跳回主界面并选中对应日期/Tab
- * （对照原版 EventBus ScheduleDateSelectedEvent/DiaryDateSelectedEvent + onFinish）
  */
 object MainUiBridge {
     internal var tick by androidx.compose.runtime.mutableIntStateOf(0)
@@ -270,7 +263,7 @@ object MainUiBridge {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun OriginalMainScreen(
+fun MainScreen(
     bookViewModel: BookViewModel,
     openWeekPickerTick: Int = 0,
     onOpenBook: () -> Unit,
@@ -287,13 +280,10 @@ fun OriginalMainScreen(
         stateSaver = Saver(save = { it.toString() }, restore = { LocalDate.parse(it) }),
     ) { mutableStateOf(LocalDate.now()) }
     var showWeekPicker by remember { mutableStateOf(false) }
-    // 周视图模式（对照原版 MainViewModel.isCurrentScheduleViewExpanded：再点周Tab在固定2×3与自适应流式间切换）
     var scheduleAdaptive by rememberSaveable { mutableStateOf(false) }
-    // 行内编辑中的日期（任意一天可编辑，对照原版）；非 null 时顶栏显示「完成」
     var editingDate by remember { mutableStateOf<LocalDate?>(null) }
     // 清单详情（提升到主界面层以便系统返回拦截）
     var expandedBookId by rememberSaveable { mutableStateOf<String?>(null) }
-    // 改期作用域确认（对照原版 pop_repeat：命中重复序列先选仅此/未来）
     var repeatScopeRequest by remember { mutableStateOf<BookViewModel.RepeatScopeRequest?>(null) }
     fun executeRepeatScope(request: BookViewModel.RepeatScopeRequest, scope: BookViewModel.RepeatScope) {
         if (request.isMove) {
@@ -304,9 +294,7 @@ fun OriginalMainScreen(
         }
         repeatScopeRequest = null
     }
-    // 日程条目编辑弹层（点/长按条目唤出：编辑标题/时间/移动/删除，对照原版 item_target_detail）
     var editingEntry by remember { mutableStateOf<ScheduleEntry?>(null) }
-    // Tab 显隐（对照原版长按顶栏的 dialog_tab_manage，月默认隐藏）
     val mmkvStore = remember { MMKV.defaultMMKV() }
     var tabVisibility by remember {
         mutableStateOf(
@@ -315,7 +303,6 @@ fun OriginalMainScreen(
             },
         )
     }
-    // Tab 顺序（对照原版 dialog_tab_manage「按住拖动调整页面顺序」）
     var tabOrder by remember {
         val parsed = mmkvStore.decodeString("main_tab_order", null)
             ?.split(",")?.mapNotNull { name -> MainSubTab.entries.firstOrNull { it.name == name.trim() } }
@@ -325,7 +312,6 @@ fun OriginalMainScreen(
         mutableStateOf(valid)
     }
     var showTabManage by remember { mutableStateOf(false) }
-    // 删除撤销条：删后 5 秒内可撤销（对照 Tasks/Compose-ToDo 的 Snackbar undo）
     val snackbarHost = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
     fun showDeleteUndo(snap: BookViewModel.DeletedPageItemSnapshot) {
@@ -348,7 +334,6 @@ fun OriginalMainScreen(
     LaunchedEffect(currentSubTab.ordinal) {
         if (subTabIndex != currentSubTab.ordinal) subTabIndex = currentSubTab.ordinal
     }
-    // 可见 Tab 页（对照原版 ViewPager2 页组；顺序/显隐可配；前移以便 bridge 导航直接驱 pager）
     val visibleTabs = remember(tabOrder, tabVisibility) {
         tabOrder.filter { tabVisibility[it] == true }.ifEmpty { listOf(MainSubTab.WEEK) }
     }
@@ -376,7 +361,6 @@ fun OriginalMainScreen(
     LaunchedEffect(openWeekPickerTick) {
         if (openWeekPickerTick > 0) showWeekPicker = true
     }
-    // 书内点页 → 跳到对应日期与 Tab（对照原版 EventBus 行为）；书内日记直达编辑态（无提问、有输入 hint）
     var diaryDirectEdit by remember { mutableStateOf(false) }
     LaunchedEffect(MainUiBridge.tick) {
         val target = MainUiBridge.date
@@ -401,15 +385,11 @@ fun OriginalMainScreen(
         }
     }
 
-    // 对照原版清单展开态（o_listexp）：详情是全屏页，不带主 Tab 栏；
     // 展开时藏起顶部 Tab 栏，详情自带顶栏（TopicDetailSimple）。
     val listDetailExpanded = currentSubTab == MainSubTab.LIST && expandedBookId != null
-    // 清单详情全屏时通知应用层藏起底部导航（对照原版详情页无底栏）
     LaunchedEffect(listDetailExpanded) { onListDetailExpandedChange(listDetailExpanded) }
 
-    // 对照原版全屏沉浸：系统栏由 MainActivity 统一隐藏（滑边临时唤出），此处不再染色状态栏。
 
-    // 点选 → 滑到对应页（对照原版 ViewPager2 smoothScroll，有滑感而非瞬切）
     LaunchedEffect(subTabIndex, visibleTabs) {
         val target = visibleTabs.indexOf(currentSubTab).coerceAtLeast(0)
         if (target != mainPagerState.currentPage && visibleTabs.getOrNull(target) == currentSubTab) {
@@ -450,7 +430,7 @@ fun OriginalMainScreen(
     Box(Modifier.fillMaxSize().background(MainContentBg)) {
     Column(Modifier.fillMaxSize()) {
         if (!listDetailExpanded) {
-            OriginalTopTabBar(
+            TopTabBar(
                 selected = currentSubTab,
                 selectedDate = selectedDate,
                 editing = editingDate != null,
@@ -468,7 +448,6 @@ fun OriginalMainScreen(
                 tabOrder = tabOrder,
             )
         }
-        // 主子 Tab 横滑切换（对照原版 ViewPager2；池拖拽时禁滑）
         androidx.compose.foundation.pager.HorizontalPager(
             state = mainPagerState,
             userScrollEnabled = !poolDragging,
@@ -574,7 +553,6 @@ fun OriginalMainScreen(
     }
 }
 
-/** 改期作用域确认（对照原版 pop_repeat：命中重复序列时选仅此/未来；行高 44dp） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RepeatScopeSheet(
@@ -629,7 +607,6 @@ private fun RepeatScopeSheet(
     }
 }
 
-/** 周底色板（对照原版周底栏选色：行内编辑与池拖放时浮于底部，点选新条目颜色） */
 @Composable
 private fun WeekColorBar(
     modifier: Modifier = Modifier,
@@ -695,7 +672,7 @@ private fun WeekColorBar(
 /** 顶部文字 Tab：N周 ▼ | 记录 | 清单；行内编辑时只显示右上角「完成」 */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun OriginalTopTabBar(
+private fun TopTabBar(
     selected: MainSubTab,
     selectedDate: LocalDate,
     editing: Boolean,
@@ -708,13 +685,11 @@ private fun OriginalTopTabBar(
     tabVisibility: Map<MainSubTab, Boolean>,
     tabOrder: List<MainSubTab> = MainSubTab.entries.toList(),
 ) {
-    // 对照原版 ll_tab：三个固定宽度 Tab（95/95/85dp）左对齐，文字在各自格内居中，
     // 高 49dp，格间 1px×15dp 分隔线；顶栏无设置入口（设置走底栏再点首页图标）
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(MainTabBarBg)
-            // 状态栏 inset 由外层容器统一处理，这里再加会双重下移（对照原版 Tab 文字中心≈屏y152px）
             .height(49.dp)
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = { onManageTabs() })
@@ -739,9 +714,7 @@ private fun OriginalTopTabBar(
         visible.forEachIndexed { index, tabItem ->
             if (index > 0) TabDividerText()
             val slotWidth = if (tabItem == MainSubTab.LIST) 85.dp else 95.dp
-            // 整格可点（对照原版容器分发：点格内空白同样切换，之前只有文字裸区可点）
             val slotClick: () -> Unit = {
-                // 对照原版 FlexibleTabContainer.selectTab：首次点=选中周 Tab，再点=展开/切换视图
                 if (tabItem == MainSubTab.WEEK && selected == MainSubTab.WEEK) onWeekClick() else onSelect(tabItem)
             }
             Box(
@@ -754,7 +727,6 @@ private fun OriginalTopTabBar(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val weekNum = selectedDate.get(WeekFields.ISO.weekOfWeekBasedYear())
-                        // 对照原版tab_main：18sp恒粗体；选中黑、未选中#36000000（color_tab_main选择器）
                         val weekLabel = if (selected == MainSubTab.WEEK) "${weekNum}周" else "周"
                         Text(
                             weekLabel,
@@ -770,7 +742,6 @@ private fun OriginalTopTabBar(
                         )
                         if (selected == MainSubTab.WEEK) {
                             Spacer(Modifier.width(4.dp))
-                            // 对照原版真机：实心黑三角（收起=▼，展开=▲），非细 chevron
                             WeekTriangle(expanded = weekAdaptive)
                         }
                     }
@@ -792,7 +763,6 @@ private fun TabDividerText() {
     Text("｜", fontSize = 15.sp, color = MainTabDivider)
 }
 
-/** 周 Tab 旁的实心三角指示器：对照原版真机为填充▼/▲，而非线性 chevron */
 @Composable
 private fun WeekTriangle(expanded: Boolean) {
     val color = if (LocalGoaldayDarkMode.current) GoaldayDesign.adaptiveInkPrimary else Color.Black
@@ -816,7 +786,6 @@ private fun WeekTriangle(expanded: Boolean) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun TabLabel(text: String, selected: Boolean) {
-    // 纯展示文字，点击由外层整格接管（对照原版容器分发）
     Text(
         text,
         fontSize = 18.sp,
@@ -826,13 +795,11 @@ private fun TabLabel(text: String, selected: Boolean) {
         } else if (LocalGoaldayDarkMode.current) {
             GoaldayDesign.adaptiveInkMuted
         } else {
-            // 对照原版color_tab_main未选中态#36000000
             Color(0x36000000)
         },
     )
 }
 
-/** 左滑操作项：图标 + 底色（对照原版 SwipeRevealLayout 的编辑黑层/删除红层，按钮内图宽50dp） */
 data class SwipeAction(
     val label: String,
     val bg: Color,
@@ -840,7 +807,6 @@ data class SwipeAction(
     val onAction: () -> Unit,
 )
 
-/** 自绘描线图标（对照原版位图箭头/灯泡/操作栏图标：2dp 圆头描边，自绘无位图依赖）。 */
 @Composable
 private fun ChevronGlyph(
     mirrored: Boolean,
@@ -965,7 +931,6 @@ private fun OutlineCheckGlyph(
     }
 }
 
-/** 日程条目选色（对照原版周底栏色板；null=默认色） */
 private val EntryColorChoices: List<Int?> = listOf(
     null,
     0xFFF79941.toInt(),
@@ -976,7 +941,6 @@ private val EntryColorChoices: List<Int?> = listOf(
 )
 
 /**
- * 行左滑露出操作层（对照原版 SwipeRevealLayout，item_target_detail / item_plan_item）：
  * 内容行向左拖动露出右侧操作按钮，超过一半松手保持展开，否则弹回。
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -989,7 +953,6 @@ private fun SwipeableActionsRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    // 对照原版：按钮内 ImageView 宽50dp居中，每操作占50dp
     val maxRevealPx = with(density) { (50.dp * actions.size).toPx() }
     // 状态跟行身份：排序/置顶复用行时不把展开态串到别行
     val reveal = remember(rowKey) { Animatable(0f) }
@@ -1041,7 +1004,6 @@ private fun SwipeableActionsRow(
                         },
                         onDragEnd = {
                             scope.launch {
-                                // 对照原版 SwipeRevealLayout 线性跟手：tween 线性回弹，无 spring 超调
                                 val spec = tween<Float>(durationMillis = 180)
                                 if (reveal.value > maxRevealPx / 2) reveal.animateTo(maxRevealPx, spec) else reveal.animateTo(0f, spec)
                             }
@@ -1139,7 +1101,6 @@ private fun WeekScheduleView(
         }
     }
     val poolItemOrigins = remember { androidx.compose.runtime.mutableStateMapOf<String, Offset>() }
-    // 右侧任务池折叠开关（对照原版 fragment_schedule 的 bg_arrow 圆钮）
     var poolCollapsed by rememberSaveable { mutableStateOf(false) }
     // 自适应态给左侧让宽：点周标题展开看全量时自动收起任务池（左列 108dp→全宽，少换行）；回固定态保持收起，点 > 再展开池
     LaunchedEffect(adaptiveMode) {
@@ -1147,7 +1108,6 @@ private fun WeekScheduleView(
     }
     // 右池行内改名：点条目聚焦改名（清空失焦=删除），长按拖拽排期
     var poolEditingItem by remember { mutableStateOf<String?>(null) }
-    // 新增/拖放条目颜色（对照原版周底栏选色；null=清单默认色）
     var newEntryColorArgb by remember { mutableStateOf<Int?>(null) }
     var dropColorArgb by remember { mutableStateOf<Int?>(null) }
     var poolEditValue by remember { mutableStateOf(TextFieldValue()) }
@@ -1167,7 +1127,6 @@ private fun WeekScheduleView(
     LaunchedEffect(poolEditingItem) {
         if (poolEditingItem != null) runCatching { poolEditFocus.requestFocus() }
     }
-    // 池空区点按建空条（对照原版池空区点按建空条）：新建行聚焦输入，空白提交=丢弃，有字=新增
     var poolCreatingNew by remember { mutableStateOf(false) }
     var poolNewValue by remember { mutableStateOf(TextFieldValue()) }
     var poolNewHadFocus by remember { mutableStateOf(false) }
@@ -1189,7 +1148,6 @@ private fun WeekScheduleView(
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
 
-    // 对照原版：周视图始终从周一（列表首项）开始展示完整一周，不自动滚到今天
     LaunchedEffect(monday) {
         runCatching { listState.scrollToItem(0) }
     }
@@ -1221,7 +1179,6 @@ private fun WeekScheduleView(
         prevEditingDate = editingDate
     }
 
-    // 外层Box承载跟手浮层（对照原版TargetDragShadowBuilder系统阴影跟手）
     Box(
         Modifier
             .fillMaxSize()
@@ -1232,7 +1189,6 @@ private fun WeekScheduleView(
         // 固定态 7 行等高铺满（行高=可用高/7），未超限不可滑；超限当天行增高+整周可滑；自适应态内容撑高可滑
         BoxWithConstraints(
             modifier = Modifier
-                // 右侧池固定 177dp（对照 fragment_schedule.xml 池面板宽），左侧占剩余
                 .weight(1f)
                 .fillMaxHeight(),
         ) {
@@ -1247,7 +1203,6 @@ private fun WeekScheduleView(
             state = listState,
             // 收起态双列多行撑高后也要能滑，否则长标题的后几行看不到
             userScrollEnabled = adaptiveMode || weekHasOverflow || poolCollapsed,
-            // 对照原版真机：左列表首行距顶栏约 21dp（原版 14 文本 y284 = 顶栏底216 + 行内13 + 顶隙55）
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -1291,8 +1246,6 @@ private fun WeekScheduleView(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        // 日期列：对照原版真机 43dp 宽（fl_day 113px），内容居中→数字中心≈21.5dp、
-                        // 今天胶囊33dp居中溢出列两侧（原版[14,100]px）；非今天不占固定高度
                         Column(
                             modifier = Modifier.width(43.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1334,12 +1287,10 @@ private fun WeekScheduleView(
                             }
                         }
                         Spacer(Modifier.width(4.dp))
-                        // 日程区：固定/自适应都是条目全宽纵排（对照布局与真机）
                         val editingSlot = if (isEditing) entries.size else -1
                         val renderCell: @Composable (Int, Boolean) -> Unit = { slotIndex, fixed ->
                             val entry = entries.getOrNull(slotIndex)
                             Box(
-                                // 格子占满列宽；固定态单槽最小 31dp（对照 cW 行高）
                                 modifier = Modifier.fillMaxWidth().then(if (fixed) Modifier.heightIn(min = 31.dp) else Modifier.heightIn(min = 33.dp)),
                                 contentAlignment = Alignment.CenterStart,
                             ) {
@@ -1401,7 +1352,6 @@ private fun WeekScheduleView(
                                             }
                                             Spacer(Modifier.width(10.dp))
                                             Box(Modifier.weight(1f).clickable { onEditEntry(entry) }) {
-                                                // 固定单行省略；自适应多行换行、不限槽数展示全部（对照原版 20dip 黑色 END 省略）
                                                 Text(
                                                     (if (entry.timeText.isNotBlank()) entry.timeText + "  " else "") + entry.title,
                                                     fontSize = 20.sp,
@@ -1418,7 +1368,6 @@ private fun WeekScheduleView(
                                             }
                                         }
                                     }
-                                    // 行内新增：输入框出现在下一个空槽位（对照原版槽位 EditText）
                                     isEditing && slotIndex == editingSlot -> {
                                         BasicTextField(
                                             value = quickInput,
@@ -1469,7 +1418,6 @@ private fun WeekScheduleView(
                                 }
                             }
                         }
-                        // 对照原版：今天空行提示横跨任务区整宽、单行截断（非编辑态才展示；编辑走槽位输入框）
                         if (isToday && entries.isEmpty() && !isEditing) {
                             val todayHint = remember {
                                 val arr = context.resources.getStringArray(
@@ -1495,20 +1443,16 @@ private fun WeekScheduleView(
                                 if (isEditing) entries.size + 1 else -1,
                                 if (isToday && entries.isEmpty()) 1 else -1,
                             ).coerceAtLeast(1)
-                            // 对照原版 item_schedule_item_adaptive：单垂直容器纵排、展开态行 minHeight（真机空行254px）
                             Column(Modifier.width(taskAreaWidth).heightIn(min = 87.dp)) {
                                 repeat(cellCount) { index -> renderCell(index, false) }
                             }
                         } else {
-                            // 固定模式（对照原版真机：复选+单行正文）；
                             // 池展开时左半只显示 3 条（右 3 槽被池浮层盖住），单行省略；
-                            // 池收起时左右两列各 3 槽全显（对照原版收起态左右 EditText），窄格改多行全文展示
                             if (!poolCollapsed) {
                                 Column(Modifier.width(taskAreaWidth).heightIn(min = 93.dp)) {
                                     // 固定展开态只显 3 条：编辑时预留一槽给输入框，避免第 4 格被定高裁掉看不见
                                     val shownCount = if (isEditing) 2 else 3
                                     entries.take(shownCount).forEachIndexed { index, _ -> renderCell(index, true) }
-                                    // 行内新增输入框跟在末条之后（对照原版槽位 EditText）
                                     if (isEditing) renderCell(entries.size, true)
                                     val hiddenCount = entries.size - shownCount
                                     if (hiddenCount > 0) {
@@ -1577,7 +1521,6 @@ private fun WeekScheduleView(
         }
 
         if (!poolCollapsed) {
-        // 中缝分隔线（对照原版 #C5BBB6 细线）
         Box(
             Modifier
                 .width(0.7.dp)
@@ -1609,7 +1552,6 @@ private fun WeekScheduleView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                // 对照原版真机：标题圆点 10dp 跟清单颜色（v_dot 26px）
                 Box(
                     Modifier
                         .size(10.dp)
@@ -1756,7 +1698,6 @@ private fun WeekScheduleView(
                                     scaleY = poolPressScale.value
                                 }
                                 .alpha(poolPressAlpha.value)
-                                // 对照原版 item_schedule_target：上下内距 7dp；多行时圆点顶对齐首行
                                 .padding(start = 17.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
@@ -1838,7 +1779,6 @@ private fun WeekScheduleView(
                                     BasicTextField(
                                         value = poolEditValue,
                                         onValueChange = { poolEditValue = it },
-                                        // 多行编辑态全文可见（对照原版池点按编辑全文换行展示；Done 照常落盘）
                                         singleLine = false,
                                         maxLines = 5,
                                         textStyle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, color = GoaldayDesign.adaptiveInkPrimary),
@@ -1888,7 +1828,6 @@ private fun WeekScheduleView(
                         )
                     }
                 }
-                // 空区点按建空条（对照原版池空区点按）：新建行聚焦输入，空白提交丢弃，有字新增
                 if (poolCreatingNew) {
                     item(key = "pool_new_row") {
                         BasicTextField(
@@ -1934,7 +1873,6 @@ private fun WeekScheduleView(
                 item { Spacer(Modifier.height(90.dp)) }
             }
 
-            // 收起/展开按钮：视觉仍 43×43dp 圆形 #E5DAD4（对照原版 bg_arrow，margin 33dp），触区放大到 48dp
             Box(Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
@@ -1957,7 +1895,6 @@ private fun WeekScheduleView(
                             .background(MainTabBarBg, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // 自绘描线箭头（对照原版 bg_arrow 内 8×15dp 位图箭头）
                         ChevronGlyph(mirrored = poolCollapsed, color = GoaldayDesign.adaptiveInkPrimary)
                     }
                 }
@@ -1992,7 +1929,6 @@ private fun WeekScheduleView(
             }
         }
     } // Row
-    // 跟手浮层：对照原版1.2倍灰影，对应 dccccc 灰底
     //
     // 跟手的关键：手指坐标必须在**布局阶段**读，不能在组合阶段读。
     // 原来写 `val local = dragFingerWindow - weekRootOrigin` 在组合里，
@@ -2031,7 +1967,6 @@ private fun WeekScheduleView(
             Text(label, fontSize = 15.sp, color = GoaldayDesign.adaptiveInkPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    // 底色板：行内编辑或池拖放时浮于底部（对照原版周底栏选色；顶起键盘）
     if (editingDate != null || draggingItem != null) {
         val currentArgb = if (draggingItem != null) dropColorArgb else newEntryColorArgb
         WeekColorBar(
@@ -2060,13 +1995,11 @@ private fun weekdayName(date: LocalDate): String = when (date.dayOfWeek) {
 
 // region 记录 Tab —— 一日一问 + 日记编辑（结构化存储，供书内渲染今日完成卡片）
 
-/** 历史日记分页窗口：对照原版 DiaryScrollAdapter.getItemCount=5，中心页=2（开屏即当天）。 */
 internal const val DIARY_PAGER_SIZE = 5
 internal const val DIARY_PAGER_CENTER = 2
 
 /**
  * 分页窗口页对应的日期：date = anchor + (page - center)。
- * 对照原版 DiaryScrollAdapter.m31003a：calendar = centerCalendar + (position - 2) 天。
  */
 internal fun diaryPagerDate(anchor: LocalDate, page: Int, center: Int = DIARY_PAGER_CENTER): LocalDate =
     anchor.plusDays((page - center).toLong())
@@ -2074,14 +2007,7 @@ internal fun diaryPagerDate(anchor: LocalDate, page: Int, center: Int = DIARY_PA
 /**
  * 历史日记纵向分页浏览。
  *
- * 对照原版 DiaryScrollFragment（纵向 ViewPager2 + DiaryScrollAdapter 5 页窗口）：
- * - 纵滑逐天浏览历史日记，每页即当日完整编辑器（对照 createFragment 按日期 new DiaryFragment）；
  * - 落定后锚点跟随到落定日并无动画回正到中心页，再同步选中日期
- *  （对照 onPageSelected 500ms 后 setCurrentItem(2,false) + 日期事件；collectLatest + delay 500ms
- *  合并快速连滑，与原版一致）；
- * - 外部跳日期（周表选日/书内跳转）时锚点重置并回正（对照 m31002b + ConstantViewModel 日期事件）；
- * - 编辑态（键盘工具栏出现）锁定纵滑翻页，阅读滚动不受影响（对照原版编辑态 setUserInputEnabled(false)）。
- * 注：原版 paging/DiaryPagingSource 经查无任何调用（死代码），日期按日历算术生成即可，无需 Paging3。
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -2097,7 +2023,6 @@ private fun RecordDiaryPager(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collectLatest { settled ->
             if (settled != DIARY_PAGER_CENTER) {
-                // 对照原版落定 500ms 后回正：快滑合并，只处理最后一次落定
                 delay(500)
                 // 先算新锚点再发布：连滑时闭包里的 anchorDate 是旧值，分两行会跳错一天
                 val newAnchor = diaryPagerDate(anchorDate, settled)
@@ -2136,7 +2061,6 @@ private fun RecordDiaryView(
 ) {
     val store = remember { LocalStateStore(MMKV.defaultMMKV()) }
     // 提示语轮换：点提示语切下一条，按天持久化（书内页同步读取同一偏移，同一天同一条）；
-    // 无手动轮换记录时随机初始偏移，对照原版每次绑定随机一条（remember 保证重组不重抽、不闪变）
     var promptOffset by remember(selectedDate) {
         val key = diaryPromptOffsetKey(selectedDate)
         val mmkv = MMKV.defaultMMKV()
@@ -2147,9 +2071,7 @@ private fun RecordDiaryView(
     var text by remember(selectedDate) {
         mutableStateOf(diaryUserText(store, selectedDate))
     }
-    // 键盘工具栏显隐（对照原版：底栏仅编辑时出现）
     var editorFocused by remember { mutableStateOf(false) }
-    // 对照原版 DiaryScrollFragment 返回键回调：编辑态下返回先退出编辑（解锁纵滑），而非退出页面
     val focusManager = LocalFocusManager.current
     androidx.activity.compose.BackHandler(enabled = editorFocused) {
         focusManager.clearFocus()
@@ -2200,7 +2122,6 @@ private fun RecordDiaryView(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
-            // 复制进应用私有目录，保证长期可读（对照原版本地图片方案）；4K 图拷贝走 IO 线程防卡死
             ioScope.launch {
                 val absPath = withContext(Dispatchers.IO) {
                     runCatching {
@@ -2227,7 +2148,6 @@ private fun RecordDiaryView(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            // 今日完成卡片（对照原版记录 Tab：橙红渐变卡片 + @来源清单）
             val completedToday = entries.filter {
                 it.completed &&
                     it.year == selectedDate.year &&
@@ -2272,7 +2192,6 @@ private fun RecordDiaryView(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
-                        // 点提示语轮换下一条（对照原版随机取法的"换一条"直觉；按天持久化）
                         val next = promptOffset + 1
                         promptOffset = next
                         MMKV.defaultMMKV().encode(diaryPromptOffsetKey(selectedDate), next)
@@ -2322,7 +2241,6 @@ private fun RecordDiaryView(
             }
             Spacer(Modifier.height(120.dp))
         }
-        // 键盘工具栏（对照原版 fragment_diary 底栏：bg #E5DAD4 高约 46dp，插图/键盘双 25dp 图标，仅编辑时出现；
         // 常驻占位 + 展开/收起动画，聚焦失焦不再整列跳变）
         AnimatedVisibility(
             visible = editorFocused,
@@ -2472,7 +2390,6 @@ private fun buildStructuredDiary(date: LocalDate, entries: List<ScheduleEntry>, 
 
 // endregion
 
-// region 清单 Tab —— 专题卡片列表 + FAB（仅本 Tab 显示，对照原版）
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -2490,17 +2407,14 @@ private fun TopicListView(
     var revision by remember { mutableIntStateOf(0) }
     val listContext = LocalContext.current
     var pendingDeleteBook by remember { mutableStateOf<TopicBook?>(null) }
-    // 长按卡片/详情更多的操作表（对照原版长按列表弹出选择框：打开/改名/删除）
     var sheetBookId by remember { mutableStateOf<String?>(null) }
     var renameBookId by remember { mutableStateOf<String?>(null) }
-    // 新建清单弹层（对照原版 +FAB 的 PlanAddBottomDialog：名称+颜色+完成）
     var showAddSheet by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         if (expandedBookId == null) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                // 对照原版 rv_plan：左右 20dp、顶部 11dp，卡片间距 4dp
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 11.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -2510,7 +2424,6 @@ private fun TopicListView(
                     val cardItems = page?.let { viewModel.detailBaseItems(book, it.title) } ?: emptyList()
                     val done = cardItems.count { store.isChecked(book.id, page?.title.orEmpty(), it) }
                     val total = cardItems.size
-                    // 左滑操作层（对照原版清单卡片左滑：黑色信息 + 红色删除）
                     SwipeableActionsRow(
                         rowKey = book.id,
                         actions = buildList {
@@ -2587,12 +2500,10 @@ private fun TopicListView(
             }
         }
 
-        // FAB：+ 与 💡，只在清单 Tab 显示（对照原版截图）
         if (expandedBookId == null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    // 对照原版 iv_add/iv_tip：43dp 圆钮，右 20dp、下 32dp、相互间距 18dp
                     .padding(end = 20.dp, bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -2637,7 +2548,6 @@ private fun TopicListView(
                             .background(TodayBlack, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // 自绘描线灯泡（对照原版 iv_tip 描线灯泡）
                         OutlineBulbGlyph(tint = Color.White)
                     }
                 }
@@ -2677,7 +2587,6 @@ private fun TopicListView(
             )
         }
 
-        // 长按/更多的操作表：打开 + 重命名/删除（自建清单；对照原版长按选择框）
         val sheetBook = uiState.books.firstOrNull { it.id == sheetBookId }
         if (sheetBook != null) {
             ModalBottomSheet(
@@ -2821,7 +2730,6 @@ private fun TopicListView(
     }
 }
 
-/** 清单详情：返回 + 色点 + 标题 + 更多；编号 + 圆形勾选 + 虚线分隔（对照原版详情页取证） */
 @Composable
 private fun TopicDetailSimple(
     book: TopicBook,
@@ -2835,19 +2743,16 @@ private fun TopicDetailSimple(
     val page = book.pages.filterIsInstance<TargetPage>().firstOrNull()
     val dividerColor = MainTabDivider
     val detailContext = LocalContext.current
-    // 勾选切换（对照原版点勾选框切换；正文行内直接编辑，整行点按保持可切换）
     fun toggleItem(item: String, pageTitle: String, checked: Boolean) {
         InteractionFeedback.click(detailContext)
         InteractionFeedback.haptic(detailContext, 30L)
         store.setChecked(book.id, pageTitle, item, !checked)
-        // 完成日期戳（对照原版勾选后行下显示的日期章）
         store.setCheckedDate(
             book.id,
             pageTitle,
             item,
             if (!checked) LocalDate.now().toString() else "",
         )
-        // 首次完成提示（对照种子第13条“点击下方的时间戳，会直接跳转到日记页”，每书一次）
         if (!checked) {
             val toastKey = "detail_complete_hint_shown_" + book.id
             val mmkv = MMKV.defaultMMKV()
@@ -2872,7 +2777,6 @@ private fun TopicDetailSimple(
         }
         onToggle()
     }
-    // 更多菜单：对照原版 target_detail_options（显示已完成/序号/完成时间），存书级偏好
     var showOptionsMenu by remember { mutableStateOf(false) }
     var optionsTick by remember { mutableIntStateOf(0) }
     optionsTick.let { }
@@ -2880,7 +2784,6 @@ private fun TopicDetailSimple(
     val showNumbers = store.detailShowNumbers(book.id)
     val showDates = store.detailShowDates(book.id)
     val pageTitle = page?.title ?: ""
-    // 底部操作栏选中态：长按行选中，再次长按取消（对照原版选中后出底栏）
     var selectedDetailItem by remember { mutableStateOf<String?>(null) }
     var renameDetailItem by remember { mutableStateOf<String?>(null) }
     // 删除二次确认：左滑删除与底栏删除共用，误删可恢复前拦截
@@ -2902,7 +2805,6 @@ private fun TopicDetailSimple(
     androidx.activity.compose.BackHandler(enabled = selectedDetailItem != null) {
         selectedDetailItem = null
     }
-    // 日期改期（对照原版底栏日期钮：选定日期记为完成时间并勾选）
     fun assignDetailItemDate(item: String, dateText: String) {
         store.setChecked(book.id, pageTitle, item, true)
         store.setCheckedDate(book.id, pageTitle, item, dateText)
@@ -2924,7 +2826,6 @@ private fun TopicDetailSimple(
         ).show()
     }
     Column(Modifier.fillMaxSize()) {
-        // 对照原版展开态顶栏：全屏页无主 Tab 栏，顶栏为内容底色；
         // 返回 chevron + 本书色圆点 + 20sp 标题 + 右侧更多。
         Row(
             modifier = Modifier
@@ -2933,7 +2834,6 @@ private fun TopicDetailSimple(
                 .padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 返回触区放大到 48dp（对照原版 toolbar_normal 大手势区），字形不变
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -3021,7 +2921,6 @@ private fun TopicDetailSimple(
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
-            // 行自带左右边距（对照原版勾选框起 27dp、内容尾 27dp、分隔线边距 20dp）
             contentPadding = PaddingValues(vertical = 0.dp),
         ) {
             // key 只带显示选项：勾选写入的是 MMKV（非 Compose 观测状态），行内订阅 revision
@@ -3041,9 +2940,7 @@ private fun TopicDetailSimple(
                 revision.let { }
                 val checked = store.isChecked(book.id, pageTitle, item)
                 val checkedDateText = if (checked) store.checkedDate(book.id, pageTitle, item) else ""
-                // 行内直接改名（对照原版行内 EditText）：左滑编辑进行内态，Done/失焦落盘（清空=删）
                 val isEditingDetail = (renameDetailItem == item)
-                // 左滑露出编辑/删除（对照原版 SwipeRevealLayout 黑编辑+红删除）；点按切换勾选，长按选中出底栏
                 SwipeableActionsRow(
                     rowKey = "${book.id}:$pageTitle:$item",
                     actions = listOf(
@@ -3064,7 +2961,6 @@ private fun TopicDetailSimple(
                             .padding(start = 27.dp, end = 27.dp, top = 20.dp, bottom = 20.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        // 对照原版勾选框：圆形，空心书色环；完成后书色填充 + 白勾
                         Box(
                             modifier = Modifier
                                 .padding(top = 3.dp)
@@ -3124,7 +3020,6 @@ private fun TopicDetailSimple(
                                 BasicTextField(
                                     value = detailField,
                                     onValueChange = { detailField = it },
-                                    // 多行看全文（对照原版行内 EditText 换行展示；Done 照常落盘）
                                     singleLine = false,
                                     maxLines = 4,
                                     textStyle = TextStyle(
@@ -3159,7 +3054,6 @@ private fun TopicDetailSimple(
                                 )
                             }
                             if (showDates && checked && checkedDateText.isNotBlank()) {
-                                // 完成日期章：对照原版勾选后行下弹出的书色圆角日期，点章跳当日日记
                                 Box(
                                     modifier = Modifier
                                         .padding(top = 8.dp)
@@ -3201,7 +3095,6 @@ private fun TopicDetailSimple(
                 )
             }
         }
-        // 底部选中操作栏（对照原版详情底栏 46dp：日期改期 | 删除/置顶/完成）
         val selectedItem = selectedDetailItem
         if (selectedItem != null) {
             val selChecked = store.isChecked(book.id, pageTitle, selectedItem)
@@ -3262,7 +3155,6 @@ private fun TopicDetailSimple(
                         icon()
                     }
                 }
-                // 自绘描线图标（对照原版详情底栏 ic_trash/ic_top/ic_complete 位图）
                 BoardIcon("删除", onTap = {
                     pendingDeleteDetailItem = selectedItem
                 }) {
@@ -3282,7 +3174,6 @@ private fun TopicDetailSimple(
                 }
             }
         }
-        // 行内改名已移到行内 BasicTextField（对照原版行内 EditText），此处无弹层
         // 删除二次确认（左滑/底栏共用）
         pendingDeleteDetailItem?.let { target ->
             androidx.compose.material3.AlertDialog(
@@ -3309,7 +3200,6 @@ private fun TopicDetailSimple(
 
 // endregion
 
-// region 新建清单弹层（对照原版 PlanAddBottomDialog：名称 + 颜色选择 + 取消/完成）
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -3329,7 +3219,6 @@ private fun TopicAddSheet(
     )
     var name by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(palette.first()) }
-    // 对照原版新建清单弹层：关联到日程开关
     var linked by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
     val addContext = LocalContext.current
@@ -3460,9 +3349,7 @@ private fun TopicAddSheet(
 
 // endregion
 
-// region 日程条目编辑弹层（对照原版点条目的编辑底栏：标题/时间/状态/移动/删除）
 
-/** 条目编辑弹层重复行文案（对照原版 fl_repeat：不重复/每天/每周/每月）。 */
 private fun repeatSheetLabel(rule: String): String =
     when (rule) {
         "daily" -> "每天"
@@ -3497,7 +3384,6 @@ private fun EntryEditSheet(
         viewModel.updateScheduleTimeFromHandbook(entry.id, timeText)
         onDismiss()
     }
-    // 删改的作用域判定必须读最新快照：弹层内改了重复后 entry 参数已过期（对照作用域 dormant 根因）
     val liveEntry = allEntries.firstOrNull { it.id == entry.id } ?: entry
     val dark = LocalGoaldayDarkMode.current
     val sheetContext = LocalContext.current
@@ -3605,7 +3491,6 @@ private fun EntryEditSheet(
                 },
             )
             Spacer(Modifier.height(8.dp))
-            // 重复（对照原版 fl_repeat：不重复/每天/每周/每月；落盘展开后续事项，删改走作用域确认）
             var repeatNow by remember(entry.id) { mutableStateOf(entry.repeatRule) }
             var showRepeatMenu by remember { mutableStateOf(false) }
             Box {
@@ -3664,7 +3549,6 @@ private fun EntryEditSheet(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            // 颜色与置顶（对照原版周底栏选色/置顶：专题色，无值=默认；置顶排本日最前）
             var pinnedNow by remember(entry.id) { mutableStateOf(entry.pinned) }
             var colorNow by remember(entry.id) { mutableStateOf(entry.colorArgb) }
             Row(
@@ -3803,7 +3687,6 @@ private fun EntryEditSheet(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                // 删除（红字，对照原版危险操作；重复条目先选作用域）
                 Text(
                     "删除",
                     fontSize = 15.sp,
@@ -3872,7 +3755,6 @@ private fun EntryEditSheet(
 
 // endregion
 
-// region Tab 管理弹层（对照原版 dialog_tab_manage）
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -3888,15 +3770,12 @@ private fun TabManageSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        // 对照原版 bg_tab_manage_sheet：#FDFAF6 + 顶部35dp圆角；BottomSheetDialog强制展开+跳过折叠态；
-        // 原版无系统拖拽手柄（仅自定义浅灰小条），故 dragHandle=null
         dragHandle = null,
         containerColor = if (LocalGoaldayDarkMode.current) Color(0xFF2C2722) else Color(0xFFFDFAF6),
         shape = RoundedCornerShape(topStart = 35.dp, topEnd = 35.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
             KeepImmersiveInDialog()
-            // 拖拽手柄：对照原版59×8dp/marginTop12/#F0F0F0/6dp圆角
             Box(
                 Modifier
                     .padding(top = 12.dp)
@@ -3917,7 +3796,6 @@ private fun TabManageSheet(
             Column(Modifier.padding(horizontal = 16.dp)) {
             localOrder.forEach { tab ->
                 val visible = visibility[tab] == true
-                // 对照原版 MainTab.canHide：周（SCHEDULE）不可隐藏，眼镜置灰0.6+点按吐司
                 val canHideTab = tab != MainSubTab.WEEK
                 val cantHideHint = {
                     InteractionFeedback.click(context)
@@ -3994,7 +3872,6 @@ private fun TabManageSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            // 对照原版 ic_eye_visible/ic_eye_hidden（#252525矢量）；不可隐藏的周恒显+0.6灰
                             imageVector = if (visible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                             contentDescription = if (visible) "隐藏" else "显示",
                             tint = GoaldayDesign.adaptiveInkPrimary,
@@ -4005,7 +3882,6 @@ private fun TabManageSheet(
                 }
             }
             }
-            // 对照原版 dialog_tab_manage paddingBottom=224dip
             Spacer(Modifier.height(224.dp))
         }
     }
@@ -4013,7 +3889,6 @@ private fun TabManageSheet(
 
 // endregion
 
-// region 月视图（原版月 Tab：整月日程滚动列表）
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -4042,7 +3917,6 @@ private fun MonthScheduleView(
                 .sortedWith(compareBy({ !it.pinned }, { if (it.timeText.isBlank()) -1 else dayEntryTimeRank(it.timeText, it.note) }))
         }
     }
-    // 右侧清单侧栏折叠（对照 fragment_monthly_schedule 的 bg_arrow 圆钮）
     var monthPoolCollapsed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selectedDate) {
         runCatching { listState.animateScrollToItem((selectedDate.dayOfMonth - 1).coerceAtLeast(0)) }
@@ -4149,7 +4023,6 @@ private fun MonthScheduleView(
                     .fillMaxHeight()
                     .background(dividerColor.copy(alpha = 0.5f)),
             )
-            // 右侧清单侧栏（对照 fragment_monthly_schedule：选择清单标题栏 + 条目列表）
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -4157,7 +4030,6 @@ private fun MonthScheduleView(
                     .padding(top = 10.dp),
             ) {
                 val currentBook = uiState.books.getOrNull(uiState.selectedBookIndex)
-                // 月池顶卡点按弹清单下拉（对照原版与周池同行为；之前是直接轮切，不可定向选）
                 var showMonthTopicPopup by remember { mutableStateOf(false) }
                 Box(Modifier.fillMaxWidth()) {
                 Row(
@@ -4282,7 +4154,6 @@ private fun MonthScheduleView(
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
-                            // 月池条目与周池统一：20sp，完成22%黑、无删除线（对照原版池完成态）
                             Text(
                                 item,
                                 fontSize = 20.sp,
@@ -4329,7 +4200,6 @@ private fun MonthScheduleView(
                                 .background(MainTabBarBg, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // 与周池统一用自绘箭头（对照原版 bg_arrow）
                             ChevronGlyph(mirrored = false, color = GoaldayDesign.adaptiveInkPrimary)
                         }
                     }
@@ -4369,7 +4239,6 @@ private fun MonthScheduleView(
 
 // endregion
 
-// region 周选择器底部弹层（对照原版 dialog_calendar：周号列 + 周高亮带 + 今日珊瑚红）
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -4379,7 +4248,6 @@ private fun WeekPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
-    // 对照原版真机：无拖拽手柄、深色遮罩（约60%黑）、月标题常规字重+右箭头、中文周标题、
     // 周数列带竖分隔线、无当前周高亮、非本月日期留空、日期浅灰
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -4477,7 +4345,6 @@ private fun WeekPickerSheet(
                 if (it.isAfter(first)) it.minusWeeks(1) else it
             }
             Row(Modifier.fillMaxWidth()) {
-                // 周数列 + 竖分隔线（对照原版日历面板）
                 Column(Modifier.width(46.dp)) {
                     (0..5).map { firstMonday.plusWeeks(it.toLong()) }.forEach { weekStart ->
                         Box(

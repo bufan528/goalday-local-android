@@ -2,7 +2,7 @@ package com.bf410.goaldaylocal.ui.book
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import org.json.JSONObject
 
 data class InspirationTemplate(

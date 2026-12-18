@@ -7,7 +7,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 
 /**
- * 对照原版全屏沉浸：M3 弹层/对话框自带独立窗口，聚焦时会唤出系统栏；
  * 在弹层内容顶部调用一次，使其窗口同样隐藏系统栏（滑边临时唤出）。
  * 非对话框内调用时无操作。
  */
@@ -28,7 +27,6 @@ fun KeepImmersiveInDialog() {
 }
 
 /**
- * DropdownMenu（Popup 窗）对照沉浸：Popup 不是 Dialog，拿不到独立 window，
  * 开着时系统导航条会被唤出。这里按内容 view 自身控制器藏（作用到 Popup 窗），
  * 再按宿主 Activity 窗补藏一次；关闭时再藏一次（MainActivity 焦点重藏是第三道）。
  * 在每个 DropdownMenu 内容顶部调用一次。

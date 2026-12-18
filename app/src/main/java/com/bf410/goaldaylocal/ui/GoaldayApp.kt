@@ -100,10 +100,10 @@ import com.bf410.goaldaylocal.ui.calendar.CalendarScreen
 import com.bf410.goaldaylocal.ui.calendar.CalendarViewModel
 import com.bf410.goaldaylocal.ui.home.HomeScreen
 import com.bf410.goaldaylocal.ui.inspiration.InspirationScreen
-import com.bf410.goaldaylocal.ui.main.OriginalMainScreen
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayFontScale
+import com.bf410.goaldaylocal.ui.main.MainScreen
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayFontScale
 import com.bf410.goaldaylocal.ui.settings.SettingsScreen
 import com.bf410.goaldaylocal.START_TARGET_DIARY
 import com.bf410.goaldaylocal.START_TARGET_HANDBOOK
@@ -142,7 +142,6 @@ private val goaldayDarkColorScheme = darkColorScheme(
 )
 
 private enum class RootTab(val label: String, val icon: ImageVector) {
-    // MAIN = 原版主界面（周|记录|清单 + 底部三图标导航），对照原版真机 1:1
     MAIN("记录", Icons.Filled.Adjust),
     BOOK("手账", Icons.AutoMirrored.Filled.MenuBook),
     CALENDAR("日历", Icons.Filled.CalendarMonth),
@@ -204,9 +203,7 @@ fun GoaldayApp(
     var calendarFocusDay by rememberSaveable { mutableStateOf<Int?>(null) }
     // 主界面周选择器触发器：底部日历图标在 MAIN 下递增
     var mainWeekPickerTick by remember { mutableIntStateOf(0) }
-    // 清单详情展开态（对照原版详情全屏页无底栏）：主界面上报，底栏据此隐藏
     var mainListDetailExpanded by remember { mutableStateOf(false) }
-    // 书内点页 → 跳回原版式主界面（日期与 Tab 由 OriginalMainScreen 消费桥接）
     LaunchedEffect(com.bf410.goaldaylocal.ui.main.MainUiBridge.tick) {
         if (com.bf410.goaldaylocal.ui.main.MainUiBridge.date != null) {
             tab = RootTab.MAIN
@@ -262,7 +259,6 @@ fun GoaldayApp(
         else -> systemDark
     }
     // 通过 deep-link 入口（handbook/diary）启动时直接跳过引导，方便验证手账页
-    // 对照原版直进主界面：首启不再自动弹指南遮罩（指南仍可从设置页手动打开）
     var showGuide by remember(startTarget) { mutableStateOf(false) }
 
     // 新 IA：主界面是唯一根。非主界面都允许返回（edge 手势同理）
@@ -422,7 +418,6 @@ fun GoaldayApp(
         Scaffold(
             containerColor = if (isDark) GoaldayDesign.DarkAppBg else GoaldayDesign.AppBg,
             topBar = {
-                // 原版化导航：MAIN 自带 周|记录|清单 顶栏；设置页对照原版全屏无 Tab（同底栏处理）；
                 // BOOK 下只留 BookRootHeader 一层，顶栏 Tab 会跟它叠罗汉
                 val immersiveBook = tab == RootTab.BOOK && bookSurface == BookRootSurface.BOOK && bookEntryMode != BookEntryMode.PLANNER
                 if (!immersiveBook && tab != RootTab.MAIN && tab != RootTab.SETTINGS && tab != RootTab.BOOK) {
@@ -450,19 +445,15 @@ fun GoaldayApp(
                 }
             },
             bottomBar = {
-                // 原版底部三图标导航：● 记录主页 / 日历 / 书本（沉浸式手账、设置页、清单详情全屏时隐藏）
                 val immersiveBook = tab == RootTab.BOOK && bookSurface == BookRootSurface.BOOK && bookEntryMode != BookEntryMode.PLANNER
                 val listDetailFullscreen = tab == RootTab.MAIN && mainListDetailExpanded
                 if (!immersiveBook && tab != RootTab.SETTINGS && !listDetailFullscreen) {
-                    GoaldayBottomNavOriginal(
+                    GoaldayBottomNav(
                         selected = tab,
                         onSelect = { item ->
                             if (item == RootTab.CALENDAR && tab == RootTab.MAIN) {
-                                // 原版行为：主界面点日历图标 = 弹出周选择器，不切页
                                 mainWeekPickerTick++
                             } else if (item == RootTab.MAIN && tab == RootTab.MAIN) {
-                                // 原版行为：再点已选中的首页图标 = 打开设置页
-                                // （对照 MainTabFragment TabInfo.action + FlexibleTabContainer.selectTab）
                                 goSettings()
                             } else {
                                 tab = item
@@ -574,7 +565,7 @@ fun GoaldayApp(
                                 }
                             }
                         }
-                        RootTab.MAIN -> OriginalMainScreen(
+                        RootTab.MAIN -> MainScreen(
                             bookViewModel = bookViewModel,
                             openWeekPickerTick = mainWeekPickerTick,
                             onListDetailExpandedChange = { mainListDetailExpanded = it },
@@ -768,9 +759,8 @@ private fun BookRootSegmentChip(
     }
 }
 
-// 原版底部三图标导航（黑色描边：靶心/日历/书本自绘图标，bg #E5DAD4，高 56dp）
 @Composable
-private fun GoaldayBottomNavOriginal(
+private fun GoaldayBottomNav(
     selected: RootTab,
     onSelect: (RootTab) -> Unit,
 ) {
@@ -796,7 +786,6 @@ private fun GoaldayBottomNavOriginal(
                     .clickable { onSelect(item) },
                 contentAlignment = Alignment.Center,
             ) {
-                // 原版真机三图标恒为黑色描边，不随选中变灰
                 icon()
             }
         }
@@ -861,7 +850,6 @@ private fun NavBookIcon() {
     }
 }
 
-// P1-1：顶部文字 Tab（对照原版 FlexibleTabLayout: minHeight=49dp, paddingBottom=5dp, 纯文字 18sp bold）
 // 选中=#252525 加粗，未选中=#9E9E9E 常规，背景=#E5DAD4
 @Composable
 private fun GoaldayTopTabBar(
@@ -914,7 +902,6 @@ private const val KEY_TAB_VISIBLE = "tab_visible_v1"
 
 /**
  * Tab 管理底部弹窗：支持拖拽排序与显隐切换。
- * 对齐原版首页顶部 Tab 长按/管理入口。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

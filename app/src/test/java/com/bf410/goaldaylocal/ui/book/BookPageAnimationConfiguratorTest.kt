@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 对照原版 BaseBookViewKt.m31447t + m31479U/V/W/X/Y/Z，
  * 以及 BookPageAnimationConfigurator idle/6-page 配置。
  *
  * 浮点断言一律带 delta（避免 -0.0f 与连乘舍入问题）。
@@ -28,7 +27,6 @@ class BookPageAnimationConfiguratorTest {
     @Test
     fun frontRotation_follows_open_progress_until_open() {
         val configurator = BookPageAnimationConfigurator()
-        // bookIsOpen=false（闭合）：front = -180*progress（对照 U）
         assertEquals(0f, configurator.fullRotations(0f, bookIsOpen = false, hasGestureStart = false).frontRotation, delta)
         assertEquals(-90f, configurator.fullRotations(0.5f, bookIsOpen = false, hasGestureStart = false).frontRotation, delta)
         // bookIsOpen=true：front 常驻 -180
@@ -39,7 +37,6 @@ class BookPageAnimationConfiguratorTest {
     @Test
     fun without_gesture_falls_back_to_linear_formulas() {
         val configurator = BookPageAnimationConfigurator()
-        // 无手势时 X/Y/Z 走线性 fallback（对照 m31476X/Y/Z 的 else 分支）
         val r = configurator.fullRotations(0.5f, bookIsOpen = true, hasGestureStart = false)
         assertEquals(-90f, r.pageOneRotation, delta)
         assertEquals(0.5f * (26.5f - 180f), r.pageTwoRotation, delta)

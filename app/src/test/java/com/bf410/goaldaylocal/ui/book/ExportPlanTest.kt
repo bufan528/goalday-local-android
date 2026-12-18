@@ -5,10 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-/**
- * 对照原版 PrintPage：分区勾选 id/标题、逐天走表成页、预览截断 30、队列 FIFO。
- */
 class ExportPlanTest {
 
     @Test
@@ -38,7 +34,6 @@ class ExportPlanTest {
 
     @Test
     fun schedule_only_emits_in_range_mondays() {
-        // 9.14 周一 ~ 9.20 周日：仅一个周计划页（对照 DAY_OF_WEEK==2 才成页）
         val items = buildExportItems(
             LocalDate.of(2026, 9, 14), LocalDate.of(2026, 9, 20),
             includeSchedule = true, includeDiary = false, previewCap = false,
@@ -62,7 +57,6 @@ class ExportPlanTest {
 
     @Test
     fun both_interleaves_schedule_before_diary_on_monday() {
-        // 对照原版逐天走表：周一先周计划后日记，其余天日记
         val items = buildExportItems(
             LocalDate.of(2026, 9, 14), LocalDate.of(2026, 9, 15),
             includeSchedule = true, includeDiary = true, previewCap = false,

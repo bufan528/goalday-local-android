@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bf410.goaldaylocal.data.ScheduleEntry
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -55,16 +55,8 @@ import kotlin.coroutines.coroutineContext
 import java.time.LocalDate
 
 /**
- * 导出中心底部弹层（对照原版 PrintPage `getDefaultSections` 三分区：打印PDF + 时间 + 预览）。
- * - 打印PDF：勾选项 周计划(id=1)/日记(id=2)，默认双勾（对照 CheckableItem）；
- * - 时间：起止日期（对照 DATE 分区 开始/结束）；
- * - 预览：待办页表（对照 PreviewItem(date, type)，周一出周计划页、每天出日记页，空日记也成页；
- *   预览截断 30 页，正式生成不限，对照 `m31229Z0` 的 z 开关）；
- * - 生成走 FIFO 任务队列逐项渲染并报进度（对照 ConcurrentLinkedQueue<PdfTask> + processBatch），
  *   离开弹层取消剩余任务。
  * - 日记每天一页（复用 renderDiaryLongImage 纸张风格排版，空日记为空白模板页）；
- * - 日程逢周一出一页（对照书内周日程 spread，Mon-Sun 七行）；
- * - 双勾时按日期交错（周一先周计划后日记，对照原版逐天走表的顺序）。
  */
 @Composable
 internal fun ExportCenterSheet(
@@ -88,7 +80,6 @@ internal fun ExportCenterSheet(
     // 全屏导出不是 Sheet/Dialog：系统返回默认回主页，先拦截关导出
     androidx.activity.compose.BackHandler(enabled = !generating) { onDismiss() }
     var runJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    // 离开弹层取消未做完的渲染任务（对照队列取消）：key 跟随 runJob，否则闭包永远是初值 null
     androidx.compose.runtime.DisposableEffect(runJob) {
         onDispose { runJob?.cancel() }
     }
@@ -130,7 +121,6 @@ internal fun ExportCenterSheet(
         val s = startDate
         val e = endDate
         if (generating) return
-        // 条件不足时给反馈（对照原版空态官方文案思路，本地直接提示原因）
         val reason = when {
             s == null || e == null || !rangeValid -> "请先选择起止日期"
             rangeTooLarge -> "所选范围太大，请控制在93天内"
@@ -430,7 +420,6 @@ internal fun ExportCenterSheet(
     }
 }
 
-/** 组装 PDF：FIFO 任务队列逐项渲染（对照 PdfTask 队列 + processBatch 顺序），空日记也成页 */
 private suspend fun generateExportPdfQueued(
     context: Context,
     startDate: LocalDate,

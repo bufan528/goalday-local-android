@@ -82,17 +82,14 @@ import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.data.SchedulePage
 import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import java.time.LocalDate
 import java.time.YearMonth
 
-// 原版 item_schedule_item_in_book.xml：pt 是解码器对 dip 的误标，直接使用原始 dip 值
 private val InBookScheduleColumnPaddingVertical = 3.5.dp
 private val InBookScheduleSlotHeight = 12.dp
 
 // ============================================================
-// 书内静态预览页面 — 对照原版 fragment_*_inbook.xml + item_*_inbook.xml
-// 原版书内页面使用 NoTouchConstraintLayout (clickable=false)，
 // 大部分控件 visibility=GONE，只保留最简内容列表。
 //
 // 重要：aapt2 dump 验证（T5.xml = item_schedule_item_in_book.xml）：
@@ -101,9 +98,6 @@ private val InBookScheduleSlotHeight = 12.dp
 // 所有 pt 值直接作为 dp 使用，不做 ×2.222 换算。
 // ============================================================
 
-// 勾选框：自绘（空框/满框+勾），对照原版 9dp 勾选框尺寸
-// 对照 item_schedule_item_in_book.xml: 9dp 勾选框
-// 对照 item_target_detail.xml: wrap_content (约 20dp)
 @Composable
 private fun InBookCheckbox(
     checked: Boolean,
@@ -150,7 +144,6 @@ private fun InBookCheckbox(
 // 每天结构：24.5dp 日期列 + 2列×3行目标槽
 // 日期列：9sp日期 + 9sp分隔线"—" + 6sp周几
 // 目标槽：style_schedule_day_form 文字（20dip），槽高 12dip，列上下内边距 3.5dip
-// 所有 pt 值直接作为 dp 使用，dip/dp 保持 1:1。
 @Composable
 internal fun InBookSchedulePreview(
     modifier: Modifier,
@@ -165,7 +158,6 @@ internal fun InBookSchedulePreview(
     handbookMode: Boolean = false,
     // 书内双页展开模式：传入当周周一，则渲染 Mon-Sun 共 7 行
     weekStartDate: java.time.LocalDate? = null,
-    // 年历书日程面可交互（对照原版书内嵌 ScheduleFragment：空槽行内新增、点条目改名、点日期列跳主界面）
     editable: Boolean = false,
     onAddEntry: (java.time.LocalDate, String) -> Unit = { _, _ -> },
     onRenameEntry: (String, String) -> Unit = { _, _ -> },
@@ -181,7 +173,6 @@ internal fun InBookSchedulePreview(
     }
     val alpha = if (handbookMode) 1f else (1f - eased * 0.04f).coerceIn(0.96f, 1f)
 
-    // 对照原版 BookViewExampleKt FragmentPage:
     // 左页(i%2==0): TopStart对齐, padding(start=10dp, top=10dp)
     // 右页(i%2!=0): TopEnd对齐, padding(top=10dp, end=10dp)
     // 主文字12sp, 副文字10sp, 颜色color_tab_divider(#FFC5BBB6)
@@ -224,7 +215,6 @@ internal fun InBookSchedulePreview(
             }
             .fillMaxSize(),
     ) {
-        // 顶部日期标签：对照 fragment_schedule_inbook.xml
         // 左页(i%2==0): 11sp主 + 9sp副, marginStart=10dp, marginTop=10dp
         // 右页(i%2!=0): 12sp主 + 10sp副, marginEnd=10dp, marginTop=10dp
         val headerPadding = 10.dp
@@ -257,8 +247,6 @@ internal fun InBookSchedulePreview(
                 )
             }
         }
-        // 0.5dp 分割线（仅 schedule 页有，对照 BookViewExampleKt L774-L776）
-        // 位置在页眉文字下缘（原版线在 header 下方，不能穿过文字）
         Spacer(
             modifier = Modifier
                 .padding(top = 28.dp)
@@ -266,7 +254,6 @@ internal fun InBookSchedulePreview(
                 .height(0.5.dp)
                 .background(tabDividerColor.copy(alpha = 0.6f)),
         )
-        // 书内周视图：7 行等高，与原版 RecyclerView 每项占 parent/7 一致
         if (weekStartDate != null) {
             Column(
                 modifier = Modifier
@@ -342,7 +329,6 @@ private data class ScheduleWeekDay(
     val date: java.time.LocalDate,
 )
 
-// 对照 item_schedule_item_in_book.xml
 // 结构：横向 LinearLayout
 //   - FrameLayout(24.5dip) 日期列
 //   - 2个 LinearLayout(weight=1, paddingVertical=3.5pt)，各含3行(12pt高)
@@ -400,8 +386,6 @@ private fun InBookScheduleDayRow(
                 },
             )
             .drawBehind {
-                // 每天底部一条分隔线，对照原版截图：线从页面最左缘贯穿到右缘；
-                // 原版线接近实色（约#CBC4C0），0.75dp 不透明度 0.85
                 val strokeWidth = 0.75.dp.toPx()
                 drawLine(
                     color = dateColumnColor.copy(alpha = 0.85f),
@@ -451,7 +435,6 @@ private fun InBookScheduleDayRow(
             }
         }
         // 右侧 2 列 × 3 行目标槽
-        // 对照 item_schedule_item_in_book.xml: 左列填 1/3/5，右列填 2/4/6（奇偶分列）
         val leftEntries = entries.filterIndexed { i, _ -> i % 2 == 0 }.take(3)
         val rightEntries = entries.filterIndexed { i, _ -> i % 2 == 1 }.take(3)
         InBookScheduleTargetColumn(
@@ -507,7 +490,6 @@ private fun InBookScheduleTargetColumn(
     onCommit: (String) -> Unit = {},
     onDismissEdit: () -> Unit = {},
 ) {
-    // 对照 item_schedule_item_in_book.xml: 2个 LinearLayout(weight=1), paddingVertical=3.5dip
     // 行高 12dip（pt 是解码器对 dip 的误标，直接使用原始值）
     // et_target 使用 ContentTextView + FontUtils contentSize；默认 mode=1 时 contentSize=16dp，isInBook 减半为 8sp
     // 行内编辑字段由行级 pointerInput 开启（edit=列/槽/文本），Done 落盘
@@ -576,7 +558,6 @@ private fun InBookScheduleTargetColumn(
 // region 计划页 (fragment_plan.xml + item_plan_item.xml)
 // 结构：RecyclerView(paddingTop=11dp, paddingStart/End=20dp) + 浮动按钮(GONE)
 // 每项：黑色圆点(10pt) + 内容文字(16pt) + 右侧时间文字(14pt)，最小高度 49pt
-// 滑动删除：对照 item_plan_item.xml 使用 SwipeRevealLayout，右侧滑出编辑(黑色)+删除(#ed8888)
 @Composable
 internal fun InBookPlanPreview(
     modifier: Modifier,
@@ -675,7 +656,6 @@ internal fun InBookPlanPreview(
             }
         }
 
-        // 浮动按钮：对照 fragment_plan.xml 的 iv_add 和 iv_tip
         // 手账 NoTouch 阅读态下不显示，避免破坏书页沉浸感。
         if (!handbookMode) {
             // 提示按钮 (黑色背景，白色图标) - marginBottom=32dp
@@ -778,7 +758,6 @@ internal fun InBookPlanPreview(
         )
     }
 
-    // 提示对话框 — 对照原版 GuideTipDialog
     if (showTipDialog) {
         AlertDialog(
             onDismissRequest = { showTipDialog = false },
@@ -807,11 +786,9 @@ private fun InBookPlanRow(
     onEdit: () -> Unit = {},
     handbookMode: Boolean = false,
 ) {
-    // 对照 item_plan_item.xml（apktool 将 dip 误标为 pt，以下使用原始 dip 值）：
     // SwipeRevealLayout marginBottom=2dip
     // cl_content minHeight=49dip, white background
     // 右侧滑出：fl_info(黑色编辑) + fl_delete(#ed8888删除)，各50dip宽
-    // HANDBOOK 模式下对齐原版 NoTouch 书页，禁用滑动删除，避免与全宽翻页手势冲突。
     val swipeOffset = remember { androidx.compose.animation.core.Animatable(0f) }
     val scope = rememberCoroutineScope()
     var swipeRevealed by remember { mutableStateOf(false) }
@@ -923,7 +900,6 @@ private fun InBookPlanRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // 右侧时间文字：对照 tv_count textSize=14dip, paddingTop=14dip, marginEnd=14dip
             // 没有时间数据时保持空白，不显示序号
             Text(
                 text = item.timeText,
@@ -953,7 +929,6 @@ internal fun InBookDiaryPreview(
     // 书内双页展开模式：右页顶部显示 day | weekday
     diaryDate: java.time.LocalDate? = null,
     onAddImage: () -> Unit = {},
-    // 当天日程（用于右页顶部渲染今日完成橙卡片，对照原版书右页）
     scheduleEntries: List<ScheduleEntry> = emptyList(),
 ) {
     // HANDBOOK 模式下外部已应用 turningPageTransform 3D 翻页，内容应贴在页面上随页转动。
@@ -1015,7 +990,6 @@ internal fun InBookDiaryPreview(
             )
             Spacer(Modifier.height(6.dp))
         } else if (diaryDate != null) {
-            // 书内阅读态日期标签：对照 fragment_diary_inbook.xml
             // 左页左上 "15 | 周二" 11sp+9sp，右页右上 "16 | 周三" 12sp+10sp，颜色 #C5BBB6
             val isLeft = pageIndex % 2 == 0
             val mainSize = if (isLeft) 11.sp else 12.sp
@@ -1047,9 +1021,7 @@ internal fun InBookDiaryPreview(
                 )
             }
         }
-        // 内容区：对照 fragment_diary_inbook.xml RecyclerView
         // marginTop=5dip, marginBottom=30dip, marginStart/End=7.5dip；
-        // 右页起始再让出书脊阴影（约14dp），否则首字被压住（对照原版右页文字不起边）
         val diaryMarginH = 7.5.dp
         Box(
             modifier = Modifier
@@ -1082,7 +1054,6 @@ internal fun InBookDiaryPreview(
                         add(DiaryEntryBlock(DiaryBlockType.TEXT, plainTextFromHtml(diary.richHtml)))
                     }
                     if (diary.photoText.isNotBlank()) {
-                        // 裸路径行永不打原文：文件还在就当图片块渲染（对照原版图片卡），没了直接丢弃
                         val (pathLines, normalLines) = diary.photoText.lines()
                             .partition { it.trim().isBareDiaryFilePath() }
                         pathLines.map { it.trim() }.filter { it.isNotBlank() }.forEach { rawPath ->
@@ -1117,7 +1088,6 @@ internal fun InBookDiaryPreview(
                     .then(contentScroll),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                // 今日完成卡片（对照原版书右页：当天完成的日程以橙红渐变卡片置顶）
                 val doneEntries = if (diaryDate != null) {
                     scheduleEntries.filter {
                         it.completed &&
@@ -1159,7 +1129,6 @@ internal fun InBookDiaryPreview(
                         }
                     }
                 }
-                // 心情标签：对照 fragment_diary_inbook.xml 顶部标签行
                 if (moodItems.isNotEmpty()) {
                     Text(
                         text = moodItems.joinToString("  "),
@@ -1168,11 +1137,9 @@ internal fun InBookDiaryPreview(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                // 对照 fragment_diary_inbook.xml RecyclerView：统一列表渲染所有行类型
                 if (diaryRows.isNotEmpty()) {
                     DiaryTypedBlockPreview(blocks = diaryRows)
                 } else if (moodItems.isEmpty() && !handbookMode) {
-                    // 空日记显示提示语（书内阅读态保持空白，对照原版书页）
                     Text(
                         page.prompt,
                         fontSize = 16.sp,
@@ -1183,8 +1150,6 @@ internal fun InBookDiaryPreview(
                 }
             }
         }
-        // 底部图片栏：对照 fragment_diary_inbook.xml fl_bottom_bar: 23dip 高, 白色背景
-        // 书内阅读态下原版 setVisibility(GONE)，这里同样隐藏
         if (!handbookMode) {
         val bottomBarHeight = 23.dp
         val selectPicSize = 23.dp
@@ -1215,7 +1180,6 @@ internal fun InBookDiaryPreview(
             }
         }
         }
-        // 书内日期标签：对照 fragment_diary_inbook.xml
         // 左页: 11sp主 + 9sp副, marginStart=10dp, marginTop=10dp
         // 右页: 12sp主 + 10sp副, marginEnd=10dp, marginTop=10dp
 }
@@ -1241,7 +1205,6 @@ private fun summaryTargetInBookBlock(title: String, content: String): DiaryEntry
 }
 
 /**
- * 书内日记页·可写态：嵌入 StructuredDiaryEditor（对照原版书内嵌 DiaryFragment：
  * 翻到日记面即可直接书写/插图/加块），改动经 onStateChange 即时落盘。
  * 日期标签与今日完成橙卡保持与阅读态一致。
  */
@@ -1259,7 +1222,6 @@ internal fun InBookDiaryEditorPage(
     val tabDividerColor = Color(0xFFC5BBB6)
     val weekdayNames = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
     Column(modifier = modifier.fillMaxSize()) {
-        // 日期标签：左页左上 11sp+9sp / 右页右上 12sp+10sp（对照 fragment_diary_inbook.xml）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1291,12 +1253,9 @@ internal fun InBookDiaryEditorPage(
                 .weight(1f)
                 // 滚动位按日期+左右页 key：翻页不把旧位带到新页
                 .verticalScroll(remember(date, isLeftPage) { ScrollState(0) })
-                // 右页起始让出书脊阴影，首字不被压住（对照阅读态同值）
                 .padding(start = if (isLeftPage) 7.5.dp else 16.dp, end = 7.5.dp, top = 5.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            // 今日完成块（对照原版 item_diary_target_in_book：9sp 标题 + 空态 + 当日完成子项；
-            // 数据源对照 DiaryViewModel state.targets = queryScheduleByCompletedWithoutTopic(当日)，
             // 即当日完成的排期，而非滚动任务池——池子只活在主界面）
             val doneToday = scheduleEntries.filter {
                 it.completed &&
@@ -1329,7 +1288,6 @@ internal fun InBookDiaryEditorPage(
                     )
                 }
                 if (doneToday.isEmpty()) {
-                    // 空态文案：对照原版 tv_empty（本仓 PageSurface 同款既定文案）
                     Text(
                         "这里会自动记录清单中完成的事项。",
                         fontSize = 9.sp,
@@ -1345,7 +1303,6 @@ internal fun InBookDiaryEditorPage(
                                 .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // 圆点跟条目色（对照原子任务颜色，无色默认 #333333），正文同色
                             val dotColor = doneEntry.colorArgb?.let { Color(it) } ?: Color(0xFF333333)
                             Box(
                                 Modifier
@@ -1364,7 +1321,6 @@ internal fun InBookDiaryEditorPage(
                     }
                 }
             }
-            // 对照原版空白日记页：纯白、无提示语（一日一问只在记录 Tab 展示，书内不打原文）。
             StructuredDiaryEditor(
                 state = state,
                 onStateChange = onStateChange,
@@ -1386,7 +1342,6 @@ internal fun InBookDiaryEditorPage(
 
 // region 目标页 (item_target_detail.xml 简化版, 支持滑动删除)
 // 结构：列表，每项 → 勾选框(20dp) + 目标文字(20sp) + 底部分隔线(4dp)
-// 滑动操作：对照 item_target_detail.xml 使用 SwipeRevealLayout，右侧滑出编辑(黑色)+删除(#ed8888)
 @Composable
 internal fun InBookTargetPreview(
     modifier: Modifier,
@@ -1494,7 +1449,6 @@ internal fun InBookTargetPreview(
                 }
             }
             
-            // 浮动按钮：对照 fragment_target.xml 的 iv_add 和 iv_tip
             // 手账 NoTouch 阅读态下不显示。
             if (!handbookMode) {
                 // 提示按钮 (黑色背景，白色图标) - marginBottom=32dp
@@ -1537,7 +1491,6 @@ internal fun InBookTargetPreview(
             }
         }
 
-        // 底部栏：完成数 + 进度条 + 编辑按钮（对照原版目标详情页底部 46dip=46dp）
         // 手账 NoTouch 阅读态下不显示底部操作栏。
         if (!handbookMode) {
             Row(
@@ -1649,7 +1602,6 @@ internal fun InBookTargetPreview(
         )
     }
 
-    // 提示对话框 — 对照原版 GuideTipDialog
     if (showTipDialog) {
         AlertDialog(
             onDismissRequest = { showTipDialog = false },
@@ -1668,7 +1620,6 @@ internal fun InBookTargetPreview(
     }
 }
 
-// 对照 item_target_detail.xml（apktool 将 dip 误标为 pt，以下使用原始 dip 值）
 // SwipeRevealLayout dragEdge=right，右侧滑出编辑(黑色)+删除(#ed8888)
 // fl_check: paddingTop=21dip, paddingBottom=20dip, paddingStart/End=27dip
 // iv_check: wrap_content (ic_box_full 背景 + ic_box_select 前景, 约20dp)
@@ -1688,7 +1639,6 @@ private fun InBookTargetRow(
     meta: TargetItemMeta? = null,
     handbookMode: Boolean = false,
 ) {
-    // HANDBOOK 模式下对齐原版 NoTouch 书页，禁用滑动删除，避免与全宽翻页手势冲突。
     val swipeOffset = remember { androidx.compose.animation.core.Animatable(0f) }
     val scope = rememberCoroutineScope()
     var swipeRevealed by remember { mutableStateOf(false) }
@@ -1772,7 +1722,6 @@ private fun InBookTargetRow(
             modifier = columnModifier.then(gestureModifier)
                 .clickable { onOpenDetail() },
         ) {
-            // 内容区：对照 item_target_detail.xml
             // fl_check: paddingStart=27dip, paddingTop=21dip, paddingBottom=20dip, paddingEnd=27dip
             Row(
                 modifier = Modifier
@@ -1780,13 +1729,11 @@ private fun InBookTargetRow(
                     .padding(start = 27.dp, top = 21.dp, end = 27.dp, bottom = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 勾选框：原版 wrap_content (ic_box_full + ic_box_select)，约20dp
                 InBookCheckbox(
                     checked = checked,
                     onToggle = onToggleChecked,
                     size = 20,
                 )
-                // 序号：对照 tv_no textSize=20dip, marginStart=56dip (从 parent start)
                 // Row padding=27dp + checkbox=20dp + padding=9dp = 56dp
                 Text(
                     text = "${index + 1}",
@@ -1794,7 +1741,6 @@ private fun InBookTargetRow(
                     color = GoaldayDesign.InkMuted,
                     modifier = Modifier.padding(start = 9.dp),
                 )
-                // 目标文字：对照 tv_content textSize=20dip, marginStart=10dip, marginEnd=27dip, paddingBottom=12dip
                 Text(
                     item,
                     fontSize = 20.sp,
@@ -1808,7 +1754,6 @@ private fun InBookTargetRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // 日期标签：对照 tv_date bg_target_detail_date, paddingStart/End=10dip, marginBottom=13dip
             // tv_date 约束 start_toStart_of tv_content，这里用 56dip 近似内容起始位置
             if (meta?.deadlineDay != null) {
                 Box(
@@ -1825,7 +1770,6 @@ private fun InBookTargetRow(
                     )
                 }
             }
-            // 底部分隔线：对照 view2 bg_topic_detail_dot(虚线2dp), height=4dp, translationY=3dp
             // bg_topic_detail_dot.xml: stroke 2dp, color=#ffdfdfdf, dashWidth=2dp, dashGap=2dp
             Box(
                 modifier = Modifier

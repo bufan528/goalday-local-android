@@ -58,7 +58,6 @@ class ScheduleHandbookModelTest {
             today = LocalDate.of(2026, 6, 28),
         )
 
-        // 对照原版 RecyclerView 一次渲染整月：窗口即整月，不再裁三天（锚定today=6月，30天）
         assertEquals(0, model.windowStart)
         assertEquals((1..30).toList(), model.visibleDays)
         assertEquals("1-30日", model.visibleRangeLabel)

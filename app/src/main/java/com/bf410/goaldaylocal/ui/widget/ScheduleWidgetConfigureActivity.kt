@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.bf410.goaldaylocal.R
 import com.bf410.goaldaylocal.data.LocalStateStore
 import com.bf410.goaldaylocal.data.ScheduleEntry
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import com.tencent.mmkv.MMKV
 import java.time.LocalDate
 

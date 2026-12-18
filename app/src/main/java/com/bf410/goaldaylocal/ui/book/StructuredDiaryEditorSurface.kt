@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bf410.goaldaylocal.R
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 
 @Composable
 internal fun StructuredDiaryEditor(
@@ -65,7 +65,6 @@ internal fun StructuredDiaryEditor(
     onCommand: (RichEditorCommand) -> Unit,
     onDone: () -> Unit,
     isInBook: Boolean = false,
-    // 书内内容优先模式：去头部/工具栏/分区面板，文本块原位可写（对照原版书内嵌 DiaryFragment 内容优先）
     contentFirst: Boolean = false,
 ) {
     val dateLabel = remember(state.dateIso) { diaryDateLabel(state.date) }
@@ -176,7 +175,6 @@ internal fun StructuredDiaryEditor(
                     )
                 }
             }
-            // 对照原版空白日记页：纯白，不打任何提示文案（添加行保留为唯一入口）；
             // 入口做成 40dp 高 Pill 按钮：原来 10sp 裸文字触高约 14px 点不中
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -888,9 +886,8 @@ private fun DiaryPromptCell(
 }
 
 /**
- * 日记编辑器底栏，对齐原 APK fragment_diary.xml / fragment_diary_inbook.xml。
  * - 独立页高度 46dp（fragment_diary.xml fl_bottom_bar=46dip），书内页高度 23dp（fragment_diary_inbook.xml fl_bottom_bar=23dip）
- * - 按钮容器：独立页 25dp，书内页 23dp（apktool误显示为pt，实际为dip）
+ * - 按钮容器：独立页 25dp，书内页 23dp
  * - 图标大小：独立页 24dp，书内页 12.5dp
  * - 书内页图片按钮使用系统图标
  * - 背景 #E5DAD4（TabBarBg）

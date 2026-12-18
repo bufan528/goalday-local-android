@@ -56,8 +56,8 @@ import com.bf410.goaldaylocal.ui.book.TopicCoverArt
 import com.bf410.goaldaylocal.ui.book.loadTargetAssetItems
 import com.bf410.goaldaylocal.ui.book.loadTopicCatalogSummary
 import com.bf410.goaldaylocal.ui.book.topicCoverBrush
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.GoaldayTopBar
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayTopBar
 
 data class InspirationDraftItem(
     var text: String,
@@ -243,7 +243,6 @@ fun InspirationScreen(
         }
     }
 
-    // P2: 底部保存栏（对照 activity_plan_idea_center.xml fl_bottom_layout）
     Box(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -346,7 +345,6 @@ private fun InspirationHeroCover(
                 .background(topicCoverBrush(template, index), RoundedCornerShape(GoaldayDesign.RadiusXL))
                 .border(GoaldayDesign.Hairline, GoaldayDesign.WhiteOverlayBorder, RoundedCornerShape(GoaldayDesign.RadiusXL)),
     ) {
-        // 原版真实封面图 + 压暗渐变（白字可读，对应原版标题 shadow 处理）
         Box(Modifier.matchParentSize().clip(RoundedCornerShape(GoaldayDesign.RadiusXL))) {
             CoverImage(
                 coverKey = template.coverKey,
@@ -667,7 +665,6 @@ private fun InspirationDraftPanel(
     }
 }
 
-/** 原版封面图（assets/cover/<key>.png）；解码失败不渲染，回退底层渐变色块 */
 @Composable
 internal fun CoverImage(
     coverKey: String,

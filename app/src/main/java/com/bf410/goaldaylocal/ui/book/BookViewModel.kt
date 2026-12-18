@@ -2,7 +2,7 @@ package com.bf410.goaldaylocal.ui.book
 
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -178,7 +178,7 @@ class BookViewModel(
         addItemToSchedule(trimmed, today.dayOfMonth)
     }
 
-    /** 清单侧栏尾部新增条目：只加入清单，不自动排期（对照原版清单行为）。
+    /** 清单侧栏尾部新增条目：只加入清单，不自动排期。
      *  存储键固定为书内第一个 TargetPage，与主屏清单池的读取键一致；不能依赖 currentPage，当前页停在哪页都有可能。 */
     fun addListPageItem(text: String) {
         val trimmed = text.trim()
@@ -357,7 +357,6 @@ class BookViewModel(
         return ((templateItems - hidden) + store.customPageItems(book.id, pageTitle)).distinct()
     }
 
-    /** 清单详情置顶：条目移到页内首位（对照原版详情底栏置顶；基于当前已排序列，连续置顶不掉位） */
     fun moveDetailPageItemToTop(book: TopicBook, pageTitle: String, item: String) {
         val base = detailBaseItems(book, pageTitle)
         if (item !in base) return
@@ -674,7 +673,6 @@ class BookViewModel(
         syncEditableContent()
     }
 
-    /** 条目改色（对照原版周底栏选色：专题色，无值=默认） */
     fun updateScheduleColorFromHandbook(entryId: String, colorArgb: Int?) {
         if (entryId.isBlank()) return
         scheduleRepository.updateEntries { all ->
@@ -691,7 +689,6 @@ class BookViewModel(
         syncEditableContent()
     }
 
-    /** 周多选置顶（对照原版周底栏置顶：选中条目在本日排最前） */
     fun pinScheduleEntries(entryIds: Set<String>, pinned: Boolean) {
         if (entryIds.isEmpty()) return
         scheduleRepository.updateEntries { all ->
@@ -702,7 +699,6 @@ class BookViewModel(
         syncEditableContent()
     }
 
-    /** 重复条目作用域（对照原版 pop_repeat）：仅此日程 / 所有未来 */
     enum class RepeatScope { ONLY_THIS, ALL_FUTURE }
 
     /** 作用域请求：批量删除或单条改期时，若命中重复序列先弹框确认 */
@@ -797,7 +793,6 @@ class BookViewModel(
     }
 
     /**
-     * 周条目编辑弹层设置重复（对照原版 fl_repeat）：落盘规则 + 按规则展开后续事项。
      * 关掉重复时同组事项保留为普通条目（清规则与组号），删改重复条目走作用域确认。
      */
     fun setScheduleRepeatFromHandbook(entryId: String, repeatRule: String, repeatInterval: Int = 1) {

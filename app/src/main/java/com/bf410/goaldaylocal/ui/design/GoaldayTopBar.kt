@@ -1,4 +1,4 @@
-package com.bf410.goaldaylocal.ui.replica
+package com.bf410.goaldaylocal.ui.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +32,6 @@ fun GoaldayTopBar(
     rightSecondary: (@Composable RowScope.() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
 ) {
-    // 对照 toolbar_normal.xml：back(30dip h) + 标题居中(18dip, fontWeight=600) + more(27dip h) + 完成
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

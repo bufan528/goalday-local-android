@@ -114,11 +114,11 @@ import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.data.SchedulePage
 import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
-import com.bf410.goaldaylocal.ui.replica.BoardTask
-import com.bf410.goaldaylocal.ui.replica.DualLaneExecutionBoard
-import com.bf410.goaldaylocal.ui.replica.ExecutionBoardHeader
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.TimelineTask
+import com.bf410.goaldaylocal.ui.design.BoardTask
+import com.bf410.goaldaylocal.ui.design.DualLaneExecutionBoard
+import com.bf410.goaldaylocal.ui.design.ExecutionBoardHeader
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.TimelineTask
 import com.tencent.mmkv.MMKV
 import org.json.JSONArray
 import org.json.JSONObject

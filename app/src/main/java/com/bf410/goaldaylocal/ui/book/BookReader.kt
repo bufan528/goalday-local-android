@@ -27,7 +27,6 @@ import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.tencent.mmkv.MMKV
 
 /**
- * 对照原版 BaseBookViewKt.java L494-514：
  * 每一层书页都是白色背景、左平右圆圆角(10dp)、10dp 阴影、阴影色 #FFC5BBB6。
  */
 @Composable
@@ -45,7 +44,6 @@ fun HandbookPageCard(
     Box(
         modifier = modifier
             .fillMaxSize()
-            // 对照原版 BaseBookViewKt.java L725：padding(end = 10dp) 模拟书页右侧页缘
             .padding(end = 10.dp)
             .shadow(
                 elevation = 10.dp,
@@ -317,7 +315,6 @@ fun BookReader(
         onFlipNext = onFlipNext,
         onFlipPrevious = onFlipPrevious,
         profile = turnProfile,
-        // 对照原版 BaseBookViewKt.java L232-253：
         // 手账书 pageIndex>0 表示已翻开过（非封面/首页），用打开态阈值 0.3；
         // 首页/封面用闭合态阈值 0.5。非手账模式 useDualStateThreshold=false 忽略此值。
         bookIsOpen = handbookMode && pageIndex > 0,
@@ -346,7 +343,6 @@ fun BookReader(
             }.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
             val configurator = turnControllerRef.value?.configurator
             if (handbookMode && destinationPage != null) {
-                // 对照原版 BaseBookViewKt：目标页正面，alpha 硬切（正面 rotation <=90° 可见）
                 val frontRotation = if (configurator != null) {
                     kotlin.math.abs(configurator.handbookPageRotationY(direction, progress))
                 } else {
@@ -387,7 +383,6 @@ fun BookReader(
             }
             val configurator = turnControllerRef.value?.configurator
             if (handbookMode && destinationPage != null) {
-                // 对照原版 BaseBookViewKt：背面 = 目标页内容 + rotationY(180°)
                 // 背面在正面 rotation > 90° 时可见
                 val frontRotation = if (configurator != null) {
                     kotlin.math.abs(configurator.handbookPageRotationY(direction, progress))
@@ -405,7 +400,6 @@ fun BookReader(
                     targetIndex = backIndex,
                     subtitle = destinationPageSubtitle(direction, subtitle),
                     pageAlpha = alpha,
-                    // 对照原版 BaseBookViewKt L682：背面内层固定 rotationY=180°，
                     // 与外层 pageBackTransform 叠加后背面内容保持正向可读。
                     rotationY = 180f,
                     cardModifier = Modifier
@@ -433,7 +427,6 @@ fun BookReader(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = pagePaddingH, vertical = pagePaddingV)
-                    // 对照原版 BaseBookViewKt：HANDBOOK 翻页不叠加额外边缘渐变阴影，
                     // 仅依赖 HandbookPageCard 的 10dp 阴影（颜色 #FFC5BBB6）还原轻薄纸感。
                     .turningPageTransform(direction, progress, anchorY, turnProfile, configurator),
                 progress = progress,
@@ -441,7 +434,6 @@ fun BookReader(
             )
         },
         spine = { visualProgress, active ->
-            // 对照原版 BaseBookViewKt + 项目硬约束：HANDBOOK 页面背景纯白，
             // 不叠加中央书脊阴影/高光；仅非手账模式保留 SpineLayer。
             if (turnProfile != TurnProfile.HANDBOOK) {
                 SpineLayer(visualProgress = visualProgress, active = active, profile = turnProfile)

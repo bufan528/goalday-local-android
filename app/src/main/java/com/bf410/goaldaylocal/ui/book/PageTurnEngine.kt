@@ -43,7 +43,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,7 +53,6 @@ import kotlin.math.abs
  * 翻页状态控制器：把可变状态与翻页方法集中到一个类，
  * 让 [PageTurnEngine] 只负责渲染、控制器负责逻辑。
  *
- * 对照原版 BaseBookViewKt 的 state 管理：
  * - [progress]：0f..1f，0=未翻，1=翻完。
  * - [direction]：null=空闲，NEXT/PREVIOUS=正在翻。
  * - [pageWidthPx]/[pageHeightPx]：由 onSizeChanged 回写，用于计算拖动进度。
@@ -69,7 +68,6 @@ class TurnController(
     var canTurnNext: () -> Boolean = { false }
     var onFlipNext: () -> Unit = {}
     var onFlipPrevious: () -> Unit = {}
-    // 对照原版 BaseBookViewKt.java L232-253 的 bookIsOpened 状态：
     // 手账首次进入时书闭合（false），翻过一次后置为 true，阈值由 0.5 降到 0.3。
     // 非手账模式 useDualStateThreshold=false，此值被忽略。
     var bookIsOpen: () -> Boolean = { false }
@@ -82,7 +80,6 @@ class TurnController(
     var pageWidthPx by mutableFloatStateOf(1f)
     var pageHeightPx by mutableFloatStateOf(1f)
 
-    // 对照原版 BaseBookViewKt：6-page rotation 配置器，用于 HANDBOOK 模式翻页曲线。
     val configurator = BookPageAnimationConfigurator()
 
     private var isTurning = false
@@ -99,7 +96,6 @@ class TurnController(
 
     fun settle(result: TurnReleaseResult) {
         scope.launch {
-            // 对照原版 BaseBookViewKt$BaseBookView$4/5.java L64：
             // 自适应时长需要在 animateTo 之前读取当前 progress
             val currentProgress = progress.value
             when (result) {
@@ -110,7 +106,6 @@ class TurnController(
                     if (profile == TurnProfile.HANDBOOK) {
                         // 翻到位后直接归零并清理状态，避免“翻完又晃一下”
                         progress.snapTo(0f)
-                        // 对照原版：动画结束后延迟 10ms 再重新启用手势，避免动画结束瞬间触发新翻页
                         delay(10)
                         clearState()
                         return@launch
@@ -144,7 +139,6 @@ class TurnController(
         direction = targetDirection
         turnAnchorY = 0.5f
         isTurning = true
-        // 对照原版 BookPageAnimationConfigurator：进入拖动/动画态，不记录方向。
         configurator.start()
         scope.launch { progress.snapTo(initialEdgeTapProgress(profile)) }
         settle(
@@ -161,7 +155,6 @@ class TurnController(
         direction = startDirection
         turnAnchorY = (startOffset.y / pageHeightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
         isTurning = true
-        // 对照原版 BookPageAnimationConfigurator：进入拖动/动画态，不记录方向。
         configurator.start()
         scope.launch { progress.snapTo(0f) }
     }
@@ -215,7 +208,6 @@ fun PageTurnEngine(
     onFlipNext: () -> Unit,
     onFlipPrevious: () -> Unit,
     profile: TurnProfile = TurnProfile.DEFAULT,
-    // 对照原版 BaseBookViewKt.java L232-253 的 bookIsOpened：
     // 手账首次进入时 false（阈值0.5），翻过一次后 true（阈值0.3）。
     // 非手账模式 useDualStateThreshold=false，此值被忽略。
     bookIsOpen: Boolean = false,
@@ -347,7 +339,6 @@ fun PageTurnEngine(
  * 翻页手势检测。
  * edgeRatio >= 0.5f 时为全宽模式：任意位置按下，根据拖动方向决定翻页方向。
  * edgeRatio < 0.5f 时为边缘模式：只在左右边缘按下才拦截，避免抢占内容滚动。
- * HANDBOOK 使用 0.5f，与原版 NoTouchConstraintLayout + 外层 ViewPager2 的全宽翻页行为一致。
  */
 private suspend fun PointerInputScope.detectEdgePageTurnGestures(
     canTurnNext: Boolean,
@@ -500,7 +491,6 @@ fun Modifier.turningPageTransform(
     val draggingToNext = direction == TurnDirection.NEXT
     val draggingToPrevious = direction == TurnDirection.PREVIOUS
     transformOrigin = TransformOrigin(profile.transformOriginX(direction), 0.5f)
-    // 对照原版 BaseBookViewKt：
     // - HANDBOOK 优先使用 6-page rotation 配置器曲线
     // - DEFAULT 保留仿真曲线和 curlBoost
     val rawRotation = if (profile.useSpineOnlyTransform && configurator != null) {
@@ -524,7 +514,6 @@ fun Modifier.turningPageTransform(
         TurnDirection.PREVIOUS -> rawRotation
         null -> 0f
     }
-    // HANDBOOK 纯绕书脊 180° 翻转：移除额外位移/缩放/旋转，保持原版平面书页感
     translationX = if (profile.useSpineOnlyTransform) 0f else when {
         draggingToNext -> -(visualProgress * 14f + rawRotation / profile.maxRotation * 68f)
         draggingToPrevious -> visualProgress * 14f + rawRotation / profile.maxRotation * 68f
@@ -533,14 +522,12 @@ fun Modifier.turningPageTransform(
     val yOffsetFactor = (anchorY - 0.5f) * 2f
     translationY = if (profile.useSpineOnlyTransform) 0f else yOffsetFactor * visualProgress * 12f
     rotationX = if (profile.useSpineOnlyTransform) 0f else -yOffsetFactor * (rawRotation / profile.maxRotation) * 9.2f
-    // 对照原版 BaseBookViewKt：cameraDistance = 40 × density
     cameraDistance = profile.cameraDistanceDensity * density
     shadowElevation = profile.shadowElevation
     // 模拟纸张翻起时近大远小的轻微透视压缩
     val subtleDepthScale = 1f - visualProgress * 0.012f
     scaleY = if (profile.useSpineOnlyTransform) 1f else subtleDepthScale.coerceIn(0.965f, 1f)
     scaleX = if (profile.useSpineOnlyTransform) 1f else (1f - visualProgress * 0.015f).coerceIn(0.985f, 1f)
-    // 对照原版 BaseBookViewKt：Alpha 硬切
     // (-rotation) <= 90° → 正面可见(alpha=1)；(-rotation) > 90° → 正面不可见(alpha=0)
     alpha = profile.frontAlpha(rawRotation, visualProgress)
 }
@@ -555,7 +542,6 @@ fun Modifier.pageBackTransform(
     val draggingToNext = direction == TurnDirection.NEXT
     val draggingToPrevious = direction == TurnDirection.PREVIOUS
     transformOrigin = TransformOrigin(profile.transformOriginX(direction), 0.5f)
-    // 对照原版 BaseBookViewKt：
     // 背面有固定 180° 基础旋转（setRotationY(180)），再随正面一起旋转
     // HANDBOOK：优先使用 6-page rotation 配置器曲线
     // DEFAULT：保留原仿真曲线
@@ -599,12 +585,10 @@ fun Modifier.pageBackTransform(
     val yOffsetFactor = (anchorY - 0.5f) * 2f
     translationY = if (profile.useSpineOnlyTransform) 0f else yOffsetFactor * (frontRotation / profile.maxRotation) * 7.2f
     rotationX = if (profile.useSpineOnlyTransform) 0f else -yOffsetFactor * (frontRotation / profile.maxRotation) * 5.4f
-    // HANDBOOK 背面用与正面一致的 cameraDistance（对照原版 40 × density）
     cameraDistance = profile.cameraDistanceDensity * density
     val subtleBackScale = 1f - visualProgress * 0.012f
     scaleY = if (profile.useSpineOnlyTransform) 1f else subtleBackScale.coerceIn(0.972f, 1f)
     scaleX = if (profile.useSpineOnlyTransform) 1f else (1f - visualProgress * 0.015f).coerceIn(0.985f, 1f)
-    // 对照原版 BaseBookViewKt：背面 Alpha 硬切
     // (-rotation) > 90° → 背面可见(alpha=1)；(-rotation) <= 90° → 背面不可见(alpha=0)
     alpha = profile.backAlpha(frontRotation, visualProgress)
 }

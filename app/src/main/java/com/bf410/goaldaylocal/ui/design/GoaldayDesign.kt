@@ -1,4 +1,4 @@
-package com.bf410.goaldaylocal.ui.replica
+package com.bf410.goaldaylocal.ui.design
 
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Composable
@@ -20,19 +20,14 @@ val LocalGoaldayDarkMode = compositionLocalOf { false }
 val LocalGoaldayFontScale = compositionLocalOf { 1f }
 
 object GoaldayDesign {
-    // 对照原版 colors.xml：主背景 #FDFAF6（暖奶白），Tab 背景 #E5DAD4（浅褐米色）
     val AppBg = Color(0xFFFDFAF6)
     val Surface = Color(0xFFFFFEFB)
     val SurfaceSoft = Color(0xFFF7F3EE)
-    // 原版 color_252525=#252525（主文字），color_727272=#727272（次要），color_9E9E9E=#9E9E9E（弱化）
     val InkPrimary = Color(0xFF252525)
     val InkSecondary = Color(0xFF727272)
     val InkMuted = Color(0xFF9E9E9E)
-    // 原版 Tab 背景 color_E5DAD4
     val TabBarBg = Color(0xFFE5DAD4)
-    // 原版蓝色 color_3875F6（链接/强调按钮）
     val ActionBlue = Color(0xFF3875F6)
-    // 主品牌色：对齐原版 color_F79941 橙黄（保留 Pink/PinkSoft 名称避免 165 处重命名）
     val Pink = Color(0xFFF79941)
     val PinkSoft = Color(0xFFFDE3D6)
     // PinkTint：主色薄叠层（alpha 0.18），用于 chip 背景、高亮底色等场景
@@ -40,7 +35,6 @@ object GoaldayDesign {
         get() = Pink.copy(alpha = 0.18f)
     val GreenSoft = Color(0xFFEAF4E4)
     val Positive = Color(0xFF769B69)
-    // 原版删除色 #ED8888（item_plan_item fl_delete）
     val Danger = Color(0xFFED8888)
     // DangerInk：危险操作文字色（深红），用于删除/重置等警示标签
     val DangerInk = Color(0xFF7A2F2F)
@@ -52,24 +46,19 @@ object GoaldayDesign {
     val PaperWarm = Color(0xFFFFF6E8)
     val PaperAged = Color(0xFFF3E1CD)
     val PaperLine = Color(0x33B99A7D)
-    // 对齐原 APK 手账书壳：暖灰米色硬壳，带一点褐/黄，让书壳更像真实布面精装本
     val BookBoard = Color(0xFFD9CFC2)
     val BookBoardLight = Color(0xFFE9E2D8)
     val BookBoardDark = Color(0xFF7D7369)
-    // 书脊：原 APK 为暖米色圆柱，保留适度红/黄分量模拟光照
     val BookSpine = Color(0xFFBCB4AB)
     val BookSpineLight = Color(0xFFDED7CC)
-    // DeskTop 与 AppBg 对齐原版 #FDFAF6，桌面渐变从主背景色平滑过渡到深木色
     val DeskTop = Color(0xFFFDFAF6)
     val DeskMid = Color(0xFFF5E4D2)
     val DeskBottom = Color(0xFFE4C7AE)
     val ShelfWood = Color(0xFFD3A681)
     val ShelfWoodDark = Color(0xFF8F6042)
-    // 对照原版 GoalDayColors：5 个主题色 #334F46 #9EAADB #BBD1AD #F1A5B6 #F8D58A
-    // 路由色对齐原版主题色，让手账各入口与原版视觉一致
     // Route变量定义移至 Topic变量之后（见下方），避免前向引用
 
-    // 语义强调色（仿 Things 3：颜色仅承担语义，95% 中性 + 5% 语义）
+    // 语义强调色（颜色仅承担语义，95% 中性 + 5% 语义）
     // today=今日暖琥珀 / deadline=截止柔和红 / evening=晚间靛 / someday=某天中性灰 / habit=习惯柔和绿
     val Today = Color(0xFFE8A33D)
     val Deadline = Color(0xFFC75B5B)
@@ -124,7 +113,6 @@ object GoaldayDesign {
     val BlackOverlaySoft = Color(0x26000000)
     // BookShell 书脊/纸张阴影叠层
     val BlackOverlayLight = Color(0x18000000)
-    // 对齐原版 #36000000（22% 透明黑），用于卡片投影/翻页阴影
     val BlackOverlayMedium = Color(0x36000000)
     val BlackOverlayStrong = Color(0x42000000)
     val BlackOverlayLine = Color(0x44000000)
@@ -237,7 +225,6 @@ object GoaldayDesign {
     val TopicCraftDeep = Color(0xFF6B4E3A)
     val TopicCraftInk = Color(0xFFFFF2EB)
 
-    // 原版 Goalday Morandi 调色板（对齐 aapt2 提取的 color_* 资源，用于封面/标签/心情/分类色）
     // 已存在的等价色：color_lightGreen=#BBD1AD=TopicMoss、color_orange=#F2C0A5=TopicPeach
     val MorandiBrownLight = Color(0xFFE5DAD4)   // color_E5DAD4 浅褐
     val MorandiKhaki = Color(0xFFE9D2B5)        // color_E9D2B5 浅卡其
@@ -341,7 +328,6 @@ object GoaldayDesign {
             end = Offset(680f, 420f),
         ) else PaperGradient
 
-    // 日记模块专用自适应色（对照原版硬编码色值）
     val DiarySectionInk: Color @Composable get() = if (LocalGoaldayDarkMode.current) Color(0xFFD4C4B0) else Color(0xFF2C2C2C)
     val DiaryTimeInk: Color @Composable get() = if (LocalGoaldayDarkMode.current) Color(0xFF9E9E9E) else Color(0xFFCBCBCB)
     val DiaryTargetBackground: Color @Composable get() = if (LocalGoaldayDarkMode.current) Color(0xFF3D342C) else Color.White

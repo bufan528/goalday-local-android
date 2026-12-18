@@ -50,7 +50,6 @@ internal fun buildScheduleHandbookModel(
     val anchorMonth = adjusted.monthValue
     val anchorYear = adjusted.year
     val monthLength = adjusted.lengthOfMonth()
-    // 显示整月所有天：对照原版 RecyclerView 一次渲染整月日程列表
     val maxStart = 0
     val start = 0
     val sorted = scheduleEntries

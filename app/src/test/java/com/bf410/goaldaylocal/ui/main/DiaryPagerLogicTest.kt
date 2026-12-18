@@ -3,10 +3,6 @@ package com.bf410.goaldaylocal.ui.main
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-
-/**
- * 对照原版 DiaryScrollAdapter（5 页窗口，中心页=2，date = center + (position - 2)）。
- */
 class DiaryPagerLogicTest {
 
     private val anchor = LocalDate.of(2026, 9, 16)

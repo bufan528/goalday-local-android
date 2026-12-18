@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import com.bf410.goaldaylocal.ui.InteractionFeedback
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
 import androidx.compose.ui.res.painterResource
 import android.os.Build
 import androidx.compose.ui.layout.positionInWindow
@@ -90,7 +90,7 @@ import com.bf410.goaldaylocal.data.BookPage
 import com.bf410.goaldaylocal.data.DiaryPage
 import com.bf410.goaldaylocal.data.SchedulePage
 import com.bf410.goaldaylocal.data.TopicBook
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -101,7 +101,6 @@ import kotlin.math.abs
 /**
  * 双页展开手账视图。
  *
- * 对照原版 BookViewExampleKt.CalendarBookView + BaseBookViewKt + CircularCalendarPageState：
  * - 书芯为按日双面的年历书：spread = [左页 | 右页]，每页 = 一天的日程面或日记面；
  *   中心落在周一时 spread 为 [周一日程 | 周一日记]，其余为 [D-1 日记 | D 日记]；
  * - 翻页步长 NEXT +2 天（中心周日 +1）/ PREV -2 天（中心周一 -1），4 次翻完一周；
@@ -109,7 +108,6 @@ import kotlin.math.abs
  * - 翻页时当前页绕书脊做 180° rotationY，transformOrigin 在书脊侧；
  * - 子元素（列表、勾选框）仍可交互，翻页手势在全宽区域检测。
  */
-/** 书芯年份边界（对照原版 BookPageDateRange.fromYear：整年循环） */
 private const val DiaryStoreBookId = "diary"
 
 @Composable
@@ -124,8 +122,6 @@ fun DualPageBookView(
 ) {
     val density = LocalDensity.current.density
 
-    // 原版书芯状态机：按日双面年历书（spread=pages[4]/[5]；中心=周一时 [周一日程|周一日记]，
-    // 其余 [D-1 日记|D 日记]；开书对照真机落在本周一）。翻页 NEXT +2 天(周日+1)/PREV -2 天(周一-1)
     val pageState = remember {
         CircularCalendarPageState(
             initialCenterDate = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
@@ -176,19 +172,15 @@ fun DualPageBookView(
     var turnDirection by remember { mutableStateOf<TurnDirection?>(null) }
     var isAnimating by remember { mutableStateOf(false) }
     var pageWidthPx by remember { mutableFloatStateOf(1f) }
-    // 对照原版 BookPageAnimationConfigurator：6页曲线 + isLeftSlide按progress位置判定
     val flipConfigurator = remember { BookPageAnimationConfigurator() }
     // 单通道drag：避免每move一个launch乱序，合流到最新进度（holder不用state，免每次move重组）
     val dragJobHolder = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
-    // 对照原版 BaseBookView$2 + performOpenAnimation(m31449r)：
     // 进书 800ms 后播开书动画（封面 frontRotation U = -180*progress 翻到左侧），期间禁用翻页手势；
-    // 开书完成后 bookIsOpen=true（翻页阈值由 0.5 降到 0.3，对照 e0），封面常驻 -180 隐藏。
     var bookIsOpen by remember { mutableStateOf(false) }
     val openProgress = remember { Animatable(0f) }
     var isOpening by remember { mutableStateOf(true) }
     // 开场单通道：翻页 isAnimating 不挡开场，重复触发取消上一轮，避免切年时动画被吞
     val openJobHolder = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
-    // 开书动画可重播：换书/切年时重置封面再走一遍（对照原版切书重调 performOpenAnimation）
     fun replayOpenAnimation() {
         openJobHolder[0]?.cancel()
         openJobHolder[0] = scope.launch {
@@ -208,13 +200,9 @@ fun DualPageBookView(
     LaunchedEffect(Unit) {
         replayOpenAnimation()
     }
-    // 释放阈值双态：闭合→首页 0.5，页→页 0.3（对照原版 e0；开启动画期间手势已锁，闭合态只影响首翻）
     val flipThreshold = if (bookIsOpen) 0.3f else 0.5f
 
-    // 书芯单页渲染：日程面=该页所在周的书内周视图（原版书内嵌 ScheduleFragment，7 行 Mon-Sun），
-    // 日记面=可写日记页（原版书内嵌 DiaryFragment，翻到即可书写；改动即时落盘）
     val pageContent: @Composable (DayPage, Boolean) -> Unit = { page, isLeftPage ->
-        // 纸质书页恒为浅色（对照原版书页是米白纸，不随 App 深色反色）：页内若拿到深色模式的
         // adaptiveInk*（浅灰）配白纸底会看不清。只包页内容，不包书壳/手势层——
         // 之前把 provider 加在整个书上会连带打乱翻页手势的重组，直接导致翻页回弹不翻页。
         CompositionLocalProvider(LocalGoaldayDarkMode provides false) {
@@ -253,7 +241,6 @@ fun DualPageBookView(
                     imagePicker.launch(arrayOf("image/*"))
                 },
                 scheduleEntries = uiState.schedulePreviewEntries,
-                // 今日完成块点子项取消完成（对照原版日记目标块勾选联动）
                 onToggleScheduleCompleted = viewModel::toggleScheduleCompletedFromHandbook,
             )
         }
@@ -263,7 +250,6 @@ fun DualPageBookView(
     // 把书页左右边缘排除在系统返回手势之外，确保全宽翻页热区可用
     val view = LocalView.current
 
-    // 全屏沉浸由 MainActivity 统一处理（对照原版各页均无系统栏）；此处不再重复隐藏/恢复，
     // 避免离书时把栏唤出（之前 onDispose 的 show() 会破坏主界面沉浸）。
     var bookBounds by remember { mutableStateOf<Rect?>(null) }
     DisposableEffect(bookBounds) {
@@ -283,7 +269,6 @@ fun DualPageBookView(
         }
     }
 
-    // 对照原版：动画时长自适应，progress>0.5 时 100ms，否则 300ms，快启缓落 easing；
     // 单手势最多进一位，进位只发生在松手 settle（手势中途不提前进位）
     fun settle(complete: Boolean) {
         // 守卫必须同步置位：调用方在主线程，若在 launch 内才置位，两次快速松手都会通过检查致双进位
@@ -311,7 +296,6 @@ fun DualPageBookView(
             }
             turnDirection = null
             flipConfigurator.idle()
-            // 对照原版：动画结束后 10ms 再重新启用手势
             kotlinx.coroutines.delay(10)
             isAnimating = false
         }
@@ -323,7 +307,6 @@ fun DualPageBookView(
     // 书壳布纹：程序化细颗粒（自绘，避免位图资源依赖）
     val fabricImage: androidx.compose.ui.graphics.ImageBitmap? = null
 
-    // 纸质书页恒为浅色（对照原版书页是米白纸，不随 App 深色反色）：
     // 页内若拿到深色模式的 adaptiveInk*（浅灰）配白纸底会看不清，这里统一钉死浅色
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Text(
@@ -337,9 +320,7 @@ fun DualPageBookView(
         val configuration = LocalConfiguration.current
         val screenWidthDp = configuration.screenWidthDp.dp
         // 真机dump修正（2026-09-15 BookActivity hierarchy 904x2316）：
-        // 白页总宽848px=0.938屏宽、总高785px，单页424x785 h/w=1.851=原版AnimationBookWidth*1.85；
         // 旧1.092整书比偏高18%，白页276dp偏窄，已废弃。白页垂直居中top≈766px。
-        // 月标签在页内左上（9月 | 第38周），屏顶不再放居中大月（对照dump index17/18）。
         val shellWidth = screenWidthDp * 0.968f
         val spreadWidth = shellWidth - 10.dp
         val spreadHeight = spreadWidth * 0.926f
@@ -362,7 +343,6 @@ fun DualPageBookView(
                     )
                 }
                 .shadow(
-                    // 对照原版 BookFlipConfig corner=10dp、壳阴影 10dp
                     elevation = 10.dp,
                     shape = RoundedCornerShape(10.dp),
                     clip = false,
@@ -392,7 +372,6 @@ fun DualPageBookView(
                         }
                     } ?: run {
                         drawRect(shellColor)
-                        // 程序化布纹：细密经纬线（对照原版封面织物感，自绘无位图依赖）
                         val step = 3.dp.toPx()
                         val warp = Color(0xFF8A7F73).copy(alpha = 0.055f)
                         val weft = Color.White.copy(alpha = 0.06f)
@@ -430,7 +409,6 @@ fun DualPageBookView(
 
                                 var turnDir: TurnDirection? = null
                                 var finished = false
-                                // 对照原版 ComposeModifiersKt.horizontalSwipeGesture：
                                 // detectHorizontalDragGestures 内部走系统 touchSlop + 水平锁定，
                                 // progress=abs(totalDistance)/threshold 钳制0..1，
                                 // velocity=dx/dt，isFling=abs(v)>minFling，方向首动锁定不再翻转。
@@ -440,7 +418,6 @@ fun DualPageBookView(
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: continue
                                     if (change.pressed.not()) {
                                         val velocity = velocityTracker.calculateVelocity().x
-                                        // 对照原版 BaseBookViewKt阈值0.3 + fling560 + 反向300回弹
                                         val opposing = when (turnDir) {
                                             TurnDirection.NEXT -> velocity > 300f
                                             TurnDirection.PREVIOUS -> velocity < -300f
@@ -480,9 +457,6 @@ fun DualPageBookView(
                                         }
                                     }
                                     if (turnDir != null) {
-                                        // 单页宽=整壳宽/2（原版AnimationBookWidth=屏宽*0.47≈单页），
-                                        // 之前width*0.45偏敏感9%，改回width/2与原版一致。
-                                        // 对照原版：一次手势只判一次、最多进一位（单进位），走满不提前进位，
                                         // 松手 settle 时按阈值/甩速决定进位或回弹。
                                         // 只在横滑锁定后消费：竖滑与方向未定时不消费，里层日记纵滑与输入框才能拿到事件
                                         val singlePage = (width / 2f).coerceAtLeast(1f)
@@ -496,7 +470,6 @@ fun DualPageBookView(
                         }
                     },
             ) {
-                // 中层：层叠书页灰白边（壳→白总水平10dp/垂直16dp，对照dump白页848x785）
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -504,13 +477,11 @@ fun DualPageBookView(
                         .clip(RoundedCornerShape(10.dp))
                         .background(Color(0xFFFAF9F7)),
                 ) {
-                // 后页层：当前双页后方叠着的带横格线日程纸，被白页盖住中间、仅在内缩露出的四周可见（对照原版层叠页）
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .drawWithContent {
                             drawRect(Color(0xFFFAF9F7))
-                            // 仅左页后方是带横格的日程页，右页后方是无横格日记页（对照原版：横格只在左侧露条可见）
                             val gap = 38.dp.toPx()
                             var yLine = 15.dp.toPx()
                             while (yLine < size.height) {
@@ -525,10 +496,8 @@ fun DualPageBookView(
                         },
                 )
                 // 书页容器：左右页（当前纯白双页，内缩露出后方横格层叠页）
-                // 对照原版 RenderPages 6 页联动：每侧主动页之后垫一张白色衬纸，
                 // 以主动页旋转的 FOLLOW_FACTOR(26.5/180) 跟随剥离；静止 progress=0 时跟随角=0
                 // （与主动页完全重合，稳态像素零变化），仅翻页中显出纸张层叠。
-                // 闭合期/开场期不组合双页（对照原版首帧只有竖书；开场扇页只是覆盖层，底层提前平铺会泄露内容）。
                 // bookIsOpen 置位后才挂载可交互双页，开场全程只见封面+纸扇；
                 // 末尾 3% 提前交棒（封面已侧立看不见），避免封面背脸平躺盖住首页闪一下
                 val showClosedCover = !bookIsOpen && openProgress.value <= 0f
@@ -582,14 +551,12 @@ fun DualPageBookView(
                         )
                     }
                 }
-                // 开书两阶段（对照原版分镜：闭合竖书首帧 → 前封面绕左书脊翻开露双页）：
                 // A. 闭合态：书脊条 + 半幅前封面，居中（progress==0 时展示）；
                 // B. 翻开：同一前封面绕自身左缘（书脊）转到 -180°，过 90° 硬切隐藏；
                 // 动画结束由 bookIsOpen 摘掉。两阶段封面同尺寸同底色，交接无跳变。
                 val coverPanelW = spreadWidth / 2
                 val coverPanelH = spreadHeight
                 if (showClosedCover) {
-                    // 闭合期遮住下方双页（对照原版首帧只有竖书、无内页泄露）
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -634,7 +601,6 @@ fun DualPageBookView(
                     }
                 }
                 if (!bookIsOpen && openProgress.value > 0f) {
-                    // 开场联动纸扇（对照原版 front+pageOne~Four 联动）：
                     // 无手势开书页扇形走 fullRotations fallback（pageOne=-180p、pageTwo=-153.5p、
                     // pageThree=-26.5p，与封面 -180p 同步，纯函数不污染翻页用的 configurator 状态）；
                     // 纯纸色扇页（450ms 下内容不可读，不伪造内容），首尾各淡入淡出交棒静态纸边层。
@@ -731,7 +697,6 @@ fun DualPageBookView(
                         }
                     }
                 }
-                // 开启动画期间吞掉书页一切触摸（对照原版 gestureEnable=false），封面翻完即撤
                 if (isOpening) {
                     Box(
                         Modifier
@@ -749,7 +714,6 @@ fun DualPageBookView(
             }
         }
 
-        // 底部栏：对照原版 BookViewExampleKt
         // 左侧导出图标 | 中间 2026 ▼ | 右侧返回；背景铺到屏幕底，内容固定在上 52dp，下方 24dp 留给系统手势条
         Box(
             modifier = Modifier
@@ -758,7 +722,6 @@ fun DualPageBookView(
                 .background(GoaldayDesign.TabBarBg),
         ) {
             Column {
-                // 对照dump底栏总高68px=26dp：导出[6,2122][132,2190]/年[341,2116][564,2190]/返回[731,2125][857,2190]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -819,7 +782,6 @@ fun DualPageBookView(
                         )
                     }
                 }
-                // 下方留给系统手势条（对照原版底栏内容不贴屏幕底）
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -837,7 +799,6 @@ fun DualPageBookView(
                     BookShelfSheet(
                         currentYear = rightPage.date.year,
                 onPickYear = { year ->
-                    // 对照原版 BookShelfManager/BookPageDateRange.fromYear：选年换整年书并限定翻页边界
                     val start = LocalDate.of(year, 1, 1)
                     val end = LocalDate.of(year, 12, 31)
                     pageState.setDateRange(
@@ -849,7 +810,6 @@ fun DualPageBookView(
                     pageState.jumpToDate(start)
                     turnCount++
                     showBookShelf = false
-                    // 换书重播开场（对照原版切书重调 performOpenAnimation）
                     replayOpenAnimation()
                 },
                 onDismiss = { showBookShelf = false },
@@ -916,7 +876,6 @@ private fun BookShelfSheet(
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // 对照原版 BookConstant：固定 2023–2026 四本年度书，书衣按 BookShelfManager.bookCoverMapping
                 val years = listOf(2026, 2025, 2024, 2023)
                 years.forEach { year ->
                     val isCurrent = year == currentYear
@@ -981,7 +940,6 @@ private fun HandbookPage(
     val pageShape = handbookPageShape(isLeft)
 
     // 翻页时当前页绕书脊旋转
-    // 对照原版6页曲线：优先用configurator.handbookPageRotationY取非线性幅度，fallback线性progress*180
     val rotationY = handbookActiveRotation(isLeft, progress, direction, configurator)
     val absRotation = kotlin.math.abs(rotationY)
     // 正面可见条件：rotationY 绝对值 <= 90°；背面可见条件：> 90°
@@ -993,7 +951,6 @@ private fun HandbookPage(
             .fillMaxSize()
             .graphicsLayer {
                 this.rotationY = rotationY
-                // 对照原版 BaseBookViewKt：cameraDistance = 40 × density
                 this.cameraDistance = 40f * density
                 this.transformOrigin = if (isLeft) {
                     TransformOrigin(1f, 0.5f)
@@ -1045,7 +1002,6 @@ private fun HandbookPage(
                 }
             },
     ) {
-        // 正面内容：跳转热区垫在内容之下（对照原版书内日记可写+空区点跳）：
         // 内容里的可点控件（+文字/勾选/日期）优先吃点，空区落到热区再跳转；
         // 热区盖在上层会吞掉日记一切点按（点+文字误跳主界面，dtap2 实锤）。
         Box(
@@ -1054,7 +1010,6 @@ private fun HandbookPage(
                 .graphicsLayer { alpha = frontAlpha },
         ) {
             if (onTap != null) {
-                // 原版书页为 NoTouchConstraintLayout：点任意页面区域即跳转主界面（仅日程面）
                 Box(
                     Modifier
                         .matchParentSize()
@@ -1080,7 +1035,6 @@ private fun HandbookPage(
 }
 
 /**
- * 书页圆角：书脊侧（两页相接的中缝）平直，屏幕外缘圆角 10dp（对照原版 cornerRadius=10dp）。
  * 反过来会在中缝留两个圆角缺口、外缘方角顶出圆角书壳。
  */
 private fun handbookPageShape(isLeft: Boolean): RoundedCornerShape = RoundedCornerShape(
@@ -1092,7 +1046,6 @@ private fun handbookPageShape(isLeft: Boolean): RoundedCornerShape = RoundedCorn
 
 /**
  * 主动页旋转角：NEXT 转右页（负角向左翻）、PREVIOUS 转左页（正角向右翻），其余 0。
- * 幅度对照原版 6 页曲线（configurator.handbookPageRotationY），无配置器时 fallback 线性。
  */
 private fun handbookActiveRotation(
     isLeft: Boolean,
@@ -1113,7 +1066,6 @@ private fun handbookActiveRotation(
 
 /**
  * 联动衬纸：翻页时垫在主动页之下的白色纸层，以 FOLLOW_FACTOR 跟随剥离。
- * 无内容、无手势（对照原版 RenderPages 中间纸层）；静止时不组合，稳态零像素变化。
  */
 @Composable
 private fun FollowerPaper(isLeft: Boolean, rotationY: Float, density: Float) {
@@ -1122,7 +1074,6 @@ private fun FollowerPaper(isLeft: Boolean, rotationY: Float, density: Float) {
             .fillMaxSize()
             .graphicsLayer {
                 this.rotationY = rotationY
-                // 对照原版 BaseBookViewKt：cameraDistance = 40 × density
                 this.cameraDistance = 40f * density
                 this.transformOrigin = if (isLeft) {
                     TransformOrigin(1f, 0.5f)
@@ -1175,7 +1126,6 @@ private fun yearCoverColor(year: Int): androidx.compose.ui.graphics.Color = when
     else -> androidx.compose.ui.graphics.Color(0xFFD9CFC2)
 }
 
-/** 程序化布纹：与书壳同配方经纬线（对照原版封面织物感，自绘无位图依赖），叠在底色上、年份字下。 */
 private fun Modifier.coverWeave(): Modifier = this.drawWithContent {
     val step = 3.dp.toPx()
     val warp = Color(0xFF8A7F73).copy(alpha = 0.055f)
@@ -1204,7 +1154,6 @@ private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.the
 )
 
 /**
- * 导出图标：对照原版实机像素自绘——下方 U 形开口托盘（两竖边+底横），中央悬空实心向上箭头。
  * Compose 核心图标库的 FileUpload/Upload 只有一条横线、Publish 横线在箭头上方，均不匹配。
  */
 private fun uploadTrayIcon(): ImageVector =

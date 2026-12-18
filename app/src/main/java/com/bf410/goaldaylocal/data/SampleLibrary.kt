@@ -3,7 +3,6 @@ package com.bf410.goaldaylocal.data
 import androidx.compose.ui.graphics.Color
 
 object SampleLibrary {
-    // 首屏种子对照原版开库两专题（日程指南 F1A5B6 / 清单指南 334F46，条目逐字照搬）。
     // 注意：book id 与 TargetPage 名保持不变，存量勾选/隐藏/排序按 (bookId, pageTitle) 存取，改名会孤儿化用户数据。
     val books = listOf(
         TopicBook(

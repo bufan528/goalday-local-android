@@ -39,7 +39,6 @@ class LocalStateStore(
         mmkv.removeValueForKey(checkKeyLegacy(bookId, pageTitle, item))
     }
 
-    /** 完成日期（对照原版勾选后行下显示的日期戳，如 2026-09-06） */
     fun checkedDate(bookId: String, pageTitle: String, item: String): String {
         val key = checkDateKey(bookId, pageTitle, item)
         return if (mmkv.containsKey(key)) {
@@ -54,7 +53,6 @@ class LocalStateStore(
         mmkv.removeValueForKey(checkDateKeyLegacy(bookId, pageTitle, item))
     }
 
-    /** 清单详情显示选项（对照原版更多菜单 target_detail_options，默认全开） */    fun detailShowCompleted(bookId: String): Boolean =
         mmkv.decodeBool("detail_show_completed_$bookId", true)
 
     fun setDetailShowCompleted(bookId: String, value: Boolean) {
@@ -75,7 +73,6 @@ class LocalStateStore(
         mmkv.encode("detail_show_dates_$bookId", value)
     }
 
-    /** 清单页内条目顺序覆盖（对照原版置顶：置顶条目排最前；未覆盖的新条目追加在后） */
     fun pageItemOrder(bookId: String, pageTitle: String): List<String> {
         val raw = mmkv.decodeString("page_order_${bookId}_$pageTitle", "").orEmpty()
         if (raw.isBlank()) return emptyList()
@@ -452,7 +449,6 @@ class LocalStateStore(
     }
 
     /**
-     * 对照原版开库完成态：清单指南 2/12（第 9/10 条预勾选，日期章 2023-08-31，见 o_guide_detail 取证）。
      * 仅补写缺失键（containsKey 门卫），已有用户勾选/取消不动；一次标记防重复。
      */
     fun ensureGuideSeedChecks() {

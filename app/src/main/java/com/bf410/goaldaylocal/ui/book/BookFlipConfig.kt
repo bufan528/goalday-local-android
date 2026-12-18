@@ -3,7 +3,6 @@ package com.bf410.goaldaylocal.ui.book
 /**
  * 翻页配置类
  * 用于控制翻页动画的各种参数
- * 对照原版 BookFlipConfig.java L196：cornerRadius 默认 10.0f
  */
 data class BookFlipConfig(
     val animationDuration: Long = 300L,

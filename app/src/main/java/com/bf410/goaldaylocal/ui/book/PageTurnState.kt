@@ -22,7 +22,6 @@ enum class TurnReleaseResult {
  * 翻页配置：把原先散落在各处的 `if (profile == TurnProfile.HANDBOOK)` 分支
  * 统一收敛到这里，避免每加一个分支就要全文搜改。
  *
- * 对照原版 BaseBookViewKt 行为：
  * - HANDBOOK：maxRotation=180°、tween 自适应时长(progress>0.5→100ms, ≤0.5→300ms)、
  *   LinearEasing、alpha 90° 硬切、cameraDistance=40×density、shadowElevation=10、
  *   TransformOrigin(0, 0.5f) 始终绕书脊、全宽手势 0.5、线性进度。
@@ -30,7 +29,6 @@ enum class TurnReleaseResult {
  */
 class TurnProfile private constructor(
     // —— 释放判定阈值 ——
-    // 对照原版 BaseBookViewKt.java L232-253：手账翻页阈值分双态
     //   bookIsOpened=false（书闭合，封面→首页）：阈值 0.5
     //   bookIsOpened=true（书已打开，页→页）：阈值 0.3
     // DEFAULT 模式仍用单一 distanceThreshold（与闭合态一致）。
@@ -71,7 +69,6 @@ class TurnProfile private constructor(
     /**
      * 翻页完成动画 spec。
      * @param currentProgress 当前进度（0..1），HANDBOOK 模式下用于自适应时长：
-     *   progress > 0.5 → 100ms，progress ≤ 0.5 → 300ms（对照原版 $4/$5.java L64）
      */
     fun forwardSettleSpec(currentProgress: Float = 0f): AnimationSpec<Float> = forwardSpecFactory(currentProgress)
     fun snapBackSettleSpec(currentProgress: Float = 0f): AnimationSpec<Float> = snapBackSpecFactory(currentProgress)
@@ -134,7 +131,6 @@ class TurnProfile private constructor(
         )
 
         val HANDBOOK: TurnProfile = TurnProfile(
-            // 对照原版 BaseBookViewKt.java L232-253：
             //   bookIsOpened=false → 阈值 0.5（封面→首页）
             //   bookIsOpened=true  → 阈值 0.3（页→页）
             distanceThreshold = 0.5f,
@@ -158,7 +154,6 @@ class TurnProfile private constructor(
             spineBaseWidthDp = 12f,
             spineSideShadowExtraStepDp = 0f,
             spineCenterHighlightStepDp = 3.5f,
-            // 对照原版 BaseBookViewKt$BaseBookView$4/5.java L64-65：
             // duration = if (progress > 0.5) 100ms else 300ms，easing = LinearEasing
             forwardSpecFactory = { currentProgress ->
                 tween(
@@ -195,7 +190,6 @@ fun resolvePageTurnRelease(
         return TurnReleaseResult.SnapBack
     }
 
-    // 对照原版 BaseBookViewKt.java L232-253：
     // useDualStateThreshold=true 时根据 bookIsOpen 选择阈值
     //   false（闭合）→ distanceThreshold（HANDBOOK=0.5）
     //   true （打开）→ bookOpenThreshold（HANDBOOK=0.3）
@@ -214,7 +208,6 @@ fun resolvePageTurnRelease(
         TurnDirection.PREVIOUS -> velocity <= -profile.opposingThreshold
     }
 
-    // 对照原版 BaseBookViewKt.java L232-253：直接按 threshold + fling 判定，
     // 没有 nearCommit 提前触发完成，避免轻滑误翻页。
     return when {
         opposingVelocity -> TurnReleaseResult.SnapBack
@@ -260,7 +253,6 @@ fun turnTransformOriginX(profile: TurnProfile, direction: TurnDirection?): Float
     profile.transformOriginX(direction)
 
 /**
- * 拖拽起始方向判定（对照 PageTurnEngine.detectEdgePageTurnGestures 的启动逻辑）：
  * 全宽热区（edgeRatio>=0.5，手账）按拖动方向；边缘热区按落点是否在左右边缘内。
  */
 fun resolveDragTurnDirection(

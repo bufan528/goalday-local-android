@@ -114,11 +114,11 @@ import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.data.SchedulePage
 import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
-import com.bf410.goaldaylocal.ui.replica.BoardTask
-import com.bf410.goaldaylocal.ui.replica.DualLaneExecutionBoard
-import com.bf410.goaldaylocal.ui.replica.ExecutionBoardHeader
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.TimelineTask
+import com.bf410.goaldaylocal.ui.design.BoardTask
+import com.bf410.goaldaylocal.ui.design.DualLaneExecutionBoard
+import com.bf410.goaldaylocal.ui.design.ExecutionBoardHeader
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.TimelineTask
 import com.tencent.mmkv.MMKV
 import org.json.JSONArray
 import org.json.JSONObject
@@ -130,7 +130,6 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.io.FileOutputStream
 
-// 对照原版 fragment_diary_inbook.xml：日期标签 + 内容区 + 底部图片按钮栏
 @Composable
 private fun HandbookDiaryReplicaPage(
     modifier: Modifier,
@@ -159,7 +158,6 @@ private fun HandbookDiaryReplicaPage(
     val alpha = (1f - eased * 0.08f).coerceIn(0.92f, 1f)
     val editing = contentMode is PageContentMode.EditingDiary && contentMode.title == title
     val today = LocalDate.now()
-    // 对照 fragment_diary_inbook.xml fl_date：24dp 高，paddingStart/End=7.5dp，tv_date 12sp
     val diaryScrollState = rememberScrollState()
     Column(
         modifier = modifier
@@ -169,8 +167,6 @@ private fun HandbookDiaryReplicaPage(
             }
             .fillMaxSize(),
     ) {
-        // 日期标签行（对照 fl_date: visibility=2 GONE, paddingStart/End=7.5pt=16.67dp）
-        // 原版默认隐藏,日期信息已在 DiaryInBookHeader 中显示
         // Row(
         //     modifier = Modifier
         //         .fillMaxWidth()
@@ -186,7 +182,6 @@ private fun HandbookDiaryReplicaPage(
         //         maxLines = 1,
         //     )
         // }
-        // 内容区（对照 rv_container: marginTop=5dp, marginStart/End=7.5pt → 10dp, marginBottom=30dp）
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -210,10 +205,8 @@ private fun HandbookDiaryReplicaPage(
                     inBook = true,
                 )
             } else {
-                // 对照 item_diary_text.xml：16sp #2C2C2C，hint="点击输入"
                 val plainText = plainTextFromHtml(diaryDraft).ifBlank { diaryDraft }
                 if (plainText.isNotBlank()) {
-                    // 对照 item_diary_text.xml：16sp 字体 + 2dp 行距 = 18sp lineHeight
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -245,7 +238,6 @@ private fun HandbookDiaryReplicaPage(
                 }
             }
         }
-        // 底部图片按钮栏（对照 fragment_diary_inbook.xml：fl_bottom_bar 23dip白底，
         // fl_select_pic 23dip，ic_select_pic 12.5dip，marginStart 3.75dip）
         Row(
             modifier = Modifier
@@ -343,7 +335,6 @@ internal fun EditableBulletPage(
             onEditTask = onRenameCustomItem,
             onDeleteTask = onRemoveCustomItem,
         )
-        // 对照原版 fragment_plan.xml：右下角添加 + 提示按钮
         PlannerFloatingActionStrip(
             onAdd = { onAddCustomItem("") },
             onTip = { selectedListIndex = (selectedListIndex + 1) % listNames.size },
@@ -541,7 +532,6 @@ internal fun DiarySection(
                 DatePicker(state = datePickerState)
             }
         }
-        // 对照原版 fragment_diary.xml：编辑态底部固定工具栏（图片 + 键盘收起）
         if (editingDiary?.title == title) {
             DiaryBottomToolbar(
                 onPickImage = { imagePicker.launch(arrayOf("image/*")) },
@@ -585,7 +575,6 @@ internal fun DiarySection(
     }
 }
 
-// 对照原版 fragment_diary.xml / fragment_diary_inbook.xml：
 // 独立日记页有图片+键盘两个按钮，手账内日记页仅保留图片按钮且高度更小
 @Composable
 private fun DiaryBottomToolbar(
@@ -593,7 +582,6 @@ private fun DiaryBottomToolbar(
     onDismissKeyboard: () -> Unit,
     inBook: Boolean = false,
 ) {
-    // 对照 fragment_diary.xml：底栏 bg=#E5DAD4，高 46dp
     // 书内日记页 fragment_diary_inbook.xml：底栏 23dp，仅 ic_select_pic 12.5dp
     val toolbarHeight = if (inBook) 23.dp else 46.dp
     val iconSize = if (inBook) 12.5.dp else 25.dp

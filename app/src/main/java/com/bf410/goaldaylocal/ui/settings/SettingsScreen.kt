@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bf410.goaldaylocal.data.BackupManager
 import com.bf410.goaldaylocal.data.BackupSnapshot
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
 import com.tencent.mmkv.MMKV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,12 +61,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// 对照原版 activity_setting.xml 的 MMKV 键
 // 字体大小：保持 "settings_font_size" 以兼容 GoaldayApp 读取（值：compact/standard/large）
 private const val KEY_FONT_SIZE = "settings_font_size"
 // 暗色模式：保持 "dark_mode" 以兼容 GoaldayApp 读取（值：AUTO/LIGHT/DARK）
 private const val KEY_DARK_MODE = "dark_mode"
-// 日记图片尺寸：对照原版 "diary_image_size"（值：small/large）
 private const val KEY_DIARY_IMAGE_SIZE = "diary_image_size"
 
 private data class FontSizeOption(
@@ -220,7 +218,6 @@ fun SettingsScreen(
         }
     }
 
-    // 对照 activity_setting.xml：顶部 toolbar_normal + ScrollView(padding=20dp) 内容区
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -246,7 +243,6 @@ fun SettingsScreen(
             SettingsGroupTitle("通用")
             // 通用分组卡片
             SettingsCard {
-                // 语言行（默认隐藏，对照原版 visibility="gone"）
                 // 字体大小行：标题"字体大小" + 三按钮组（小/中/大，38dp 宽高）
                 FontSizeToggleRow(
                     options = fontOptions,
@@ -265,7 +261,6 @@ fun SettingsScreen(
                     onClick = { showBackupDialog = true },
                 )
                 SettingsDivider()
-                // 导入日历行：跳到日历页做系统日历导入（对照原版 CalendarImport）
                 SettingsNavRow(
                     title = "导入日历",
                     onClick = onOpenCalendar,
@@ -333,7 +328,6 @@ fun SettingsScreen(
                 )
             }
 
-            // "日程" 分组标题（默认隐藏，对照原版 visibility="gone"）
 
             // "日记" 分组标题
             SettingsGroupTitle("日记")
@@ -367,8 +361,6 @@ fun SettingsScreen(
                         Toast.makeText(context, "已复制 Goalday，去小红书粘贴搜索", Toast.LENGTH_SHORT).show()
                     },
                 )
-                // 邮件行（隐藏，对照原版 visibility="gone"）
-                // 好评行（隐藏，对照原版 visibility="gone"）
                 SettingsDivider()
                 // 版本信息行：标题 + 版本号（#9E9E9E）
                 SettingsInfoRow(title = "版本信息", info = versionName)
@@ -511,7 +503,6 @@ fun SettingsScreen(
     }
 }
 
-// 顶部 toolbar_normal：返回箭头 + 居中标题（18sp 加粗，对照原版标题居中）
 @Composable
 private fun SettingsToolbar(onBack: () -> Unit = {}) {
     Box(
@@ -603,7 +594,6 @@ private fun SettingsGroupTitle(title: String) {
     )
 }
 
-// 圆角卡片容器（对照原版 bg_setting_item 背景，marginBottom=13dp 由父 spacedBy 处理）
 @Composable
 private fun SettingsCard(
     content: @Composable ColumnScope.() -> Unit,
@@ -713,7 +703,6 @@ private fun SettingsInfoRow(
     }
 }
 
-// 分隔线（1dp，对照原版 ?android:windowBackground）
 @Composable
 private fun SettingsDivider() {
     Box(
@@ -752,7 +741,6 @@ private fun FontSizeToggleRow(
             color = GoaldayDesign.adaptiveInkPrimary,
             modifier = Modifier.weight(1f),
         )
-        // bg_setting_fontsize_menu 背景容器：白底细边框 + 段间分隔线（对照原版三段式）
         Row(
             modifier = Modifier
                 .border(

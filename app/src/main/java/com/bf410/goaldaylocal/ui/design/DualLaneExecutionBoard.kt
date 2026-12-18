@@ -1,4 +1,4 @@
-package com.bf410.goaldaylocal.ui.replica
+package com.bf410.goaldaylocal.ui.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -226,7 +226,6 @@ private fun BoardRow(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
-    // 对照原版 item_plan_item.xml：SwipeRevealLayout 左滑露出编辑(黑底)+删除(#ED8888)按钮
     var swipeOffset by remember(task.id) { mutableStateOf(0f) }
     val density = LocalDensity.current
     val revealWidth = with(density) { 100.dp.toPx() } // 2×50dip=100dp（pt 是解码器对 dip 的误标）
@@ -278,7 +277,6 @@ private fun BoardRow(
                 }
             }
         }
-        // 上层：内容卡片，可拖动。对照 item_plan_item.xml：圆点 10dp + 文本 16sp + 计数 14sp，minHeight 49dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -299,7 +297,6 @@ private fun BoardRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 对照 v_dot：10dp 圆点（bg_toolbar_plan_dot），选中时填充强调色
             Box(
                 modifier = Modifier
                     .size(10.dp)

@@ -23,7 +23,6 @@ import java.util.Calendar
 /**
  * 每日提醒：早 8 点今日待办、晚 21 点当日剩余（含逾期未做）。
  *
- * 实现对照 DailyAgendaWorker 一类做法，但离线构建拉不到 WorkManager，
  * 只用框架能力：AlarmManager.setInexactRepeating（无需精确闹钟权限，
  *  Doze 下最多延迟一批次，提醒场景可接受）+ BroadcastReceiver + NotificationCompat。
  */
@@ -230,7 +229,6 @@ internal fun fireReminder(context: Context, kind: ReminderKind) {
     val today = LocalDate.now()
     val digest = buildReminderDigest(LocalStateStore(mmkv).scheduleEntries(), today)
         .let { if (kind == ReminderKind.EVENING) it.eveningCopy() else it }
-    // 没欠账不打扰：对照 DailyAgendaWorker 的空跳过
     if (digest.totalUndone == 0) return
     ensureChannel(context)
     val tap = PendingIntent.getActivity(

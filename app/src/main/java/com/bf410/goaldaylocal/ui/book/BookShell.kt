@@ -28,12 +28,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
-
-/**
- * 书页纸张色：对照原版 BaseBookViewKt，页面使用纯白 Color.White。
- */
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
 private val BookPagePaper = Color.White
 
 enum class ShellStyle {
@@ -44,8 +40,6 @@ enum class ShellStyle {
 /**
  * 书壳：模拟一本真正打开的纸质手账。
  *
- * 设计要点（对照原版真机）：
- * - 外层为硬壳书皮，使用 book_cover_fabric 布纹贴图，叠加极淡暖色，保留原版米白布纹质感。
  * - 四周留出适度书边，但不过度挤压版心。
  * - 中央书脊只有一道极淡的装订压痕，不抢戏。
  * - 左右页面向书脊微微弯曲的阴影，营造纸张弯入装订处的立体感。
@@ -65,12 +59,8 @@ fun BookShell(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isBookStyle = shellStyle == ShellStyle.BOOK
-    // 对照原版 BaseBookViewKt.java L499-514 + BookFlipConfig.java L196：
-    // 书壳右侧圆角 = 10dp（原版默认值），左平右圆 RoundedCornerShape(0, 10, 10, 0)
     val coverCorner = if (isBookStyle) 10.dp else GoaldayDesign.RadiusL
     val pageCorner = if (isBookStyle) 10.dp else GoaldayDesign.RadiusL
-    // 对照项目硬约束：书本容器占满可用内容区域（fillMaxSize）
-    // 对照原版 BaseBookViewKt：RoundedCornerShape(0, l, l, 0)
     // 左侧（书脊侧）平角，右侧（页缘侧）圆角
     val coverShape = if (isBookStyle) {
         RoundedCornerShape(
@@ -92,7 +82,6 @@ fun BookShell(
     } else {
         RoundedCornerShape(pageCorner)
     }
-    // 对照项目硬约束：HANDBOOK 书本容器占满可用内容区域（fillMaxSize）。
     // 该尺寸行为用于匹配原始 APK 的书页显示比例与交互热区。
     // 热区加宽，方便拇指翻页，同时避免系统返回手势冲突
     val edgeZoneWidth = 56.dp
@@ -133,8 +122,6 @@ fun BookShell(
             },
     ) {
         if (isBookStyle) {
-            // 对照原版 BaseBookViewKt.java L494-501：
-            // 书壳阴影 = 10dp（原版值），阴影颜色 = #FFC5BBB6 (color_tab_divider)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

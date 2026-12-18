@@ -2,7 +2,6 @@ package com.bf410.goaldaylocal.ui.book
 
 import java.time.LocalDate
 
-/** 原版 JournalPrompts 的 41 条一日一问（jadx 反编译 JournalPrompts.java 全量搬运）。 */
 internal val JOURNAL_PROMPTS = listOf(
     "描述一周中最值得记住的时刻。",
     "今天的天气如何？它影响了你的心情吗？",
@@ -49,7 +48,6 @@ internal val JOURNAL_PROMPTS = listOf(
 
 /**
  * 当日灵感提示语：按日期取模稳定映射 + 轮换偏移。
- * 对照原版 JournalPrompts.m30967a 的随机取法：原版每次绑定随机一条；记录 Tab 无手动轮换
  * 记录时以随机初始偏移起算（randomPromptOffset，remember 保证重组不重抽、不闪变），点提示语
  * 可轮换（offset 按天持久化，两面同步）；书内页仍读持久化偏移、无记录时取日期稳定条。
  */
@@ -59,7 +57,6 @@ internal fun journalPromptFor(date: LocalDate, extraOffset: Int = 0): String {
     return JOURNAL_PROMPTS[Math.floorMod(base + extraOffset, JOURNAL_PROMPTS.size)]
 }
 
-/** 对照原版每次绑定随机一条：无手动轮换记录时的随机初始偏移（重组不重抽，不闪变）。 */
 internal fun randomPromptOffset(): Int =
     if (JOURNAL_PROMPTS.isEmpty()) 0 else kotlin.random.Random.nextInt(JOURNAL_PROMPTS.size)
 

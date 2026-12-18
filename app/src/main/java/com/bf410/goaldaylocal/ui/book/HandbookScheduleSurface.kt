@@ -83,12 +83,11 @@ import androidx.compose.ui.window.PopupProperties
 import com.bf410.goaldaylocal.R
 import com.bf410.goaldaylocal.data.BookPage
 import com.bf410.goaldaylocal.data.ScheduleEntry
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.delay
 
-// 原版 item_schedule_item_in_book.xml：pt 是解码器对 dip 的误标，直接使用原始 dip 值
 private val InBookScheduleColumnPaddingVertical = 3.5.dp
 private val InBookScheduleSlotHeight = 12.dp
 
@@ -136,7 +135,7 @@ internal fun HandbookReplicaPage(
         monthOffset = monthOffset,
     )
     // P1-1 修复：windowStart 改用 rememberSaveable 持久化，且 LaunchedEffect key 移除 defaultScheduleModel.windowStart
-    // 原代码 LaunchedEffect key 含 defaultScheduleModel.windowStart，数据更新（如勾选日程）会触发 recomposition
+    // 若 LaunchedEffect key 含 defaultScheduleModel.windowStart，数据更新（如勾选日程）会触发 recomposition
     // 导致 defaultScheduleModel.windowStart 变化，覆盖用户手动滑动的日历窗口位置
     // 现只在 page.title/year/month 变化（真正切换月份）时重置，同月内用户设置不再被覆盖
     var windowStart by rememberSaveable(page.title, defaultScheduleModel.year, defaultScheduleModel.month) {
@@ -179,7 +178,6 @@ internal fun HandbookReplicaPage(
     var saveHint by remember(pageIndex) { mutableStateOf("") }
     var boardMode by remember(pageIndex, startInMonthBoard) { mutableStateOf(if (startInMonthBoard) ScheduleBoardMode.MONTH else ScheduleBoardMode.SPREAD) }
     var spreadOrigin by remember(pageIndex) { mutableStateOf(Offset.Zero) }
-    // 对照原版 pop_repeat.xml：新增日程时的重复模式
     var repeatRuleForNewSchedule by rememberSaveable(pageIndex) { mutableStateOf("") }
     var repeatIntervalForNewSchedule by rememberSaveable(pageIndex) { mutableStateOf(1) }
     var showRepeatPicker by rememberSaveable(pageIndex) { mutableStateOf(false) }
@@ -209,7 +207,6 @@ internal fun HandbookReplicaPage(
         saveHint = ""
     }
 
-    // 对照原版 BookViewExampleKt FragmentPage:
     // 左页(i%2==0): TopStart对齐, padding(start=10dp, top=10dp)
     // 右页(i%2!=0): TopEnd对齐, padding(top=10dp, end=10dp)
     // 主文字12sp, 副文字10sp, 颜色color_tab_divider(#FFC5BBB6)
@@ -224,7 +221,6 @@ internal fun HandbookReplicaPage(
 
     Box(
         modifier = modifier
-            // 对照原版 BaseBookViewKt.java L514：页面圆角 = RoundedCornerShape(0, l, l, 0)，l=10dp
             .clip(RoundedCornerShape(0.dp, 10.dp, 10.dp, 0.dp))
             .graphicsLayer {
                 translationX = contentShift
@@ -233,10 +229,8 @@ internal fun HandbookReplicaPage(
             .onGloballyPositioned { coordinates ->
                 spreadOrigin = coordinates.boundsInRoot().topLeft
             }
-            // 对照原版 fragment_schedule_inbook.xml：根布局 NoTouchConstraintLayout 无内边距
             .padding(horizontal = 0.dp, vertical = 0.dp),
     ) {
-        // 顶部日期标签（对照 BookViewExampleKt FragmentPage L882-L1028）
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -262,17 +256,13 @@ internal fun HandbookReplicaPage(
                 )
             }
         }
-        // 对照原版 fragment_schedule_inbook.xml：书页日程容器无右上角 chip 工具栏，
         // 仅保留 NoTouchConstraintLayout + 日期标签 + RecyclerView 结构。
-        // 对照原版 fragment_schedule_inbook.xml + item_schedule_item_in_book.xml：
         // 简单垂直列表，每行一天：24.5dp 日期列 + 2 列 x3 行目标槽
-        // 对照原版 fragment_schedule_inbook.xml: RecyclerView 无水平 margin（start/end to parent）
         if (boardMode == ScheduleBoardMode.SPREAD) {
             val scheduleScrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // 对照原版 BookViewExampleKt FragmentPage L772: 顶部25dp Spacer + 0.5dp分割线
                     // schedule页还有5dp top padding(L740: padding(top=5dp))
                     .padding(top = 25.dp + 0.5.dp + 5.dp, bottom = 10.dp)
                     .verticalScroll(scheduleScrollState),
@@ -288,7 +278,6 @@ internal fun HandbookReplicaPage(
                     )
                 }
             }
-            // 0.5dp 分割线（仅 schedule 页有，对照 BookViewExampleKt L774-L776）
             Spacer(
                 modifier = Modifier
                     .padding(top = 25.dp)
@@ -507,9 +496,7 @@ private fun BoxScope.HandbookMonthHeader(
     onNextRange: () -> Unit,
     onSelectMonthDay: (Int) -> Unit,
 ) {
-    // 对照原版 fragment_schedule_inbook.xml 顶部：
     // 左右各一组日期/页码小标签，marginTop=10dp，marginStart/End=10dp。
-    // 原版标签默认 visibility=gone；这里保留可见页码，结构对齐。
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -827,7 +814,6 @@ private fun HandbookQuickAddRow(
                         .padding(horizontal = GoaldayDesign.Space1 + 2.dp, vertical = 2.dp),
                 )
             }
-            // 对照原版 pop_repeat.xml：重复模式选择按钮
             Text(
                 repeatLabel.ifBlank { "不重复" },
                 color = if (repeatLabel.isBlank()) GoaldayDesign.adaptiveInkSecondary else GoaldayDesign.Pink,
@@ -910,7 +896,6 @@ private fun ReferenceScheduleTargetSlot(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // 对照 item_schedule_item_in_book.xml: layout_height=12dip
                 .height(InBookScheduleSlotHeight)
                 .padding(horizontal = 2.dp),
             contentAlignment = Alignment.CenterStart,
@@ -934,7 +919,6 @@ private fun ReferenceScheduleTargetSlot(
             keyboardActions = KeyboardActions(onDone = { onCommit(entry) }),
             modifier = Modifier
                 .fillMaxWidth()
-                // 对照 item_schedule_item_in_book.xml: layout_height=12dip
                 .height(InBookScheduleSlotHeight)
                 .padding(horizontal = 2.dp)
                 .border(0.7.dp, GoaldayDesign.Pink.copy(alpha = 0.45f), RoundedCornerShape(GoaldayDesign.RadiusS))
@@ -942,12 +926,10 @@ private fun ReferenceScheduleTargetSlot(
             textStyle = MaterialTheme.typography.bodySmall.copy(color = GoaldayDesign.adaptiveInkPrimary),
         )
     } else {
-        // 对照 item_schedule_item_in_book.xml：cb_target visibility=gone，不显示勾选框；
         // et_target 使用 ContentTextView + FontUtils contentSize；isInBook 时减半为 8sp。
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // 对照 item_schedule_item_in_book.xml: layout_height=12dip
                 .height(InBookScheduleSlotHeight)
                 .padding(horizontal = 2.dp)
                 .clip(RoundedCornerShape(GoaldayDesign.RadiusS))
@@ -1233,7 +1215,6 @@ private fun HandbookMoveTargetButton(
     )
 }
 
-// 对照原版 pop_repeat.xml：5 选项重复模式弹窗，左侧勾选图标 + 右侧标题
 @Composable
 private fun RepeatModePickerDialog(
     selectedRule: String,
@@ -1290,7 +1271,6 @@ private fun RepeatModePickerDialog(
     )
 }
 
-// 对照原版 item_schedule_item_in_book.xml：
 // 24.5dp 日期列 + 2列(weight=1) x 3行(12dp) 目标槽
 @Composable
 private fun ScheduleDayRow(
@@ -1304,17 +1284,14 @@ private fun ScheduleDayRow(
     val dayDate = try { LocalDate.of(year, month, day) } catch (_: Exception) { null }
     val weekdayNames = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
     val weekdayLabel = dayDate?.dayOfWeek?.value?.let { weekdayNames.getOrNull(it - 1) } ?: ""
-    // 对齐原版 item_schedule_item_in_book.xml：日期显示为两位数，补零（如 "01"）
     val dayStr = day.toString().padStart(2, '0')
     // 分成2列，每列最多3条
     val leftEntries = entries.take(3)
     val rightEntries = entries.drop(3).take(3)
     Row(
-        // 对照 item_schedule_item_in_book.xml: 根 LinearLayout 高度为 match_parent，
         // 行高由 3 个 12dip 槽 + 上下 3.5dip padding 决定，约 43dp。
         modifier = Modifier.fillMaxWidth(),
     ) {
-        // 左侧日期列（对照原版 item_schedule_item_in_book.xml: FrameLayout layout_width=24.5dip = 24.5dp）：
         // 日期 9sp 在上半区底部（marginBottom=2dp），"—" 9sp 垂直居中，周几 6sp 在下半区顶部（marginTop=2dp）
         Box(
             modifier = Modifier.width(24.5.dp).fillMaxHeight(),
@@ -1374,13 +1351,11 @@ private fun ScheduleTargetColumn(
     onToggleCompleted: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    // 对照 item_schedule_item_in_book.xml: paddingVertical=3.5dip
     Column(
         modifier = modifier.padding(vertical = InBookScheduleColumnPaddingVertical),
     ) {
         for (i in 0 until 3) {
             val entry = entries.getOrNull(i)
-            // 对照原版 item_schedule_item_in_book.xml: layout_height=12dip
             ScheduleTargetSlot(
                 entry = entry,
                 onToggleCompleted = onToggleCompleted,
@@ -1396,7 +1371,6 @@ private fun ScheduleTargetSlot(
     onToggleCompleted: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    // 对照 item_schedule_item_in_book.xml：
     // cb_target visibility=gone，因此书页日程槽不显示勾选框；NoTouch 阅读态，不响应点击。
     // et_target 使用 ContentTextView + FontUtils contentSize；默认 mode=1 时 contentSize=16dp，isInBook 减半为 8sp。
     Row(
@@ -1407,7 +1381,6 @@ private fun ScheduleTargetSlot(
     ) {
         Text(
             text = entry?.title ?: "",
-            // 对照 ContentTextView：isInBook=true 时 contentSize 16dp 减半为 8sp
             fontSize = 8.sp,
             lineHeight = 8.sp,
             color = if (entry?.completed == true) GoaldayDesign.adaptiveInkMuted else GoaldayDesign.adaptiveInkPrimary,

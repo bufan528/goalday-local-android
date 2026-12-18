@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自研重写：日记添加小组件布局（原反编译布局依赖 AppWidget 样式/外部 id，已全部内联）。
-     日期标题 12sp #EE5C51 + 正文 12sp #4D000000 + 右下角 + 图标，对照原版视觉。 -->
+<!-- 自研重写：日记添加小组件布局（样式/外部 id 已全部内联）。 -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"

@@ -114,11 +114,11 @@ import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.data.SchedulePage
 import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
-import com.bf410.goaldaylocal.ui.replica.BoardTask
-import com.bf410.goaldaylocal.ui.replica.DualLaneExecutionBoard
-import com.bf410.goaldaylocal.ui.replica.ExecutionBoardHeader
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.TimelineTask
+import com.bf410.goaldaylocal.ui.design.BoardTask
+import com.bf410.goaldaylocal.ui.design.DualLaneExecutionBoard
+import com.bf410.goaldaylocal.ui.design.ExecutionBoardHeader
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.TimelineTask
 import com.tencent.mmkv.MMKV
 import org.json.JSONArray
 import org.json.JSONObject
@@ -419,7 +419,6 @@ fun ActivePageLayer(
     turnDirection: TurnDirection? = null,
     startInMonthBoard: Boolean = false,
 ) {
-    // 日记图片选择器：对齐参考APK底部图片栏的"插入图片"按钮
     val diaryContext = LocalContext.current
     val diaryImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -575,7 +574,6 @@ internal fun DiaryLinkedTargetStrip(
     onPickDone: (String) -> Unit,
     onPickTodo: (String) -> Unit,
 ) {
-    // 对照原版 item_diary_target.xml：标题「今日完成」+奖励图标，空态文案，圆点+文本子项
     val done = doneItems.map(String::trim).filter(String::isNotBlank).distinct()
     val todo = todoItems.map(String::trim).filter(String::isNotBlank).filterNot { it in done }.distinct()
     Column(
@@ -609,7 +607,6 @@ internal fun DiaryLinkedTargetStrip(
             )
         }
         if (done.isEmpty() && todo.isEmpty()) {
-            // 空态文案：对照原版 tv_empty
             Text(
                 "这里会自动记录清单中完成的事项。",
                 style = MaterialTheme.typography.bodySmall,
@@ -617,7 +614,6 @@ internal fun DiaryLinkedTargetStrip(
                 modifier = Modifier.padding(start = GoaldayDesign.Space3, top = GoaldayDesign.Space1),
             )
         } else {
-            // 子项列表：圆点 + 文本（对照 item_diary_target_child.xml）
             done.forEach { item ->
                 DiaryLinkedTargetChildRow(
                     text = item,
@@ -638,7 +634,6 @@ internal fun DiaryLinkedTargetStrip(
     }
 }
 
-// 对照原版 item_diary_target_child.xml：5dip圆点, paddingStart=10dip, marginStart/End=8dip
 @Composable
 private fun DiaryLinkedTargetChildRow(
     text: String,
@@ -765,7 +760,6 @@ internal fun plainTextFromHtmlForEdit(html: String): String =
 internal fun diaryHtmlHasRichFormatting(html: String): Boolean =
     Regex("(?i)<(h1|h2|blockquote|ul|ol|li|b|strong|i|em|u|s|a|img)\\b").containsMatchIn(html)
 
-// 对照原版 item_diary_text.xml：文字块 16sp、自适应色、行间距 2dp（lineHeight ≈ 18sp）
 @Composable
 internal fun diaryBlockTextStyle(block: DiaryEntryBlock): TextStyle {
     val base = MaterialTheme.typography.bodyMedium.copy(
@@ -1018,7 +1012,6 @@ private fun DiaryInBookRow(
     }
 }
 
-// 对照原版 item_diary_target_in_book.xml / item_diary_topic_target_inbook.xml / item_diary_text.xml
 @Composable
 internal fun DiaryTypedBlockPreview(
     blocks: List<DiaryEntryBlock>,
@@ -1037,7 +1030,6 @@ internal fun DiaryTypedBlockPreview(
     }
 }
 
-/** 书内日记图片块：从本地文件解码展示（对照原版日记图片卡），解码走 IO */
 @Composable
 private fun DiaryImageBlockPreview(block: DiaryEntryBlock) {
     val path = block.text.trim().removePrefix("file://")
@@ -1054,7 +1046,6 @@ private fun DiaryImageBlockPreview(block: DiaryEntryBlock) {
     }
 }
 
-// 对照 item_diary_target_in_book.xml：bg_diary_target 背景，"今日完成"标签(9sp #503311) + 子目标列表
 @Composable
 private fun DiaryTargetBlockPreview(block: DiaryEntryBlock) {
     Column(
@@ -1102,7 +1093,6 @@ private fun DiaryTargetBlockPreview(block: DiaryEntryBlock) {
     }
 }
 
-// 对照 item_diary_target_child_inbook.xml：12dp 高，2.5dp 圆点 + 文字
 // paddingStart=5dp, dot marginStart/End=4dp
 @Composable
 private fun DiaryTargetChildRow(text: String) {
@@ -1129,7 +1119,6 @@ private fun DiaryTargetChildRow(text: String) {
     }
 }
 
-// 对照 item_diary_topic_target_inbook.xml：bg_diary_topic_target 黑色背景，8sp 白色标题 + 9sp 副标题
 @Composable
 private fun DiaryTopicTargetBlockPreview(block: DiaryEntryBlock) {
     Column(
@@ -1161,13 +1150,11 @@ private fun DiaryTopicTargetBlockPreview(block: DiaryEntryBlock) {
     }
 }
 
-// 对照 item_diary_target_child_inbook.xml：单独子目标预览
 @Composable
 private fun DiaryTargetChildPreview(block: DiaryEntryBlock) {
     DiaryTargetChildRow(text = block.mainText.ifBlank { "下一步行动" })
 }
 
-// 对照 item_diary_text.xml：16sp #2C2C2C 文字块，lineSpacingExtra="2.0dip"
 @Composable
 private fun DiaryTextBlockPreviewRow(block: DiaryEntryBlock) {
     Text(
@@ -1252,7 +1239,6 @@ internal fun DiaryImageStrip(
     }
 }
 
-// 对照原版 item_diary_img.xml：图片块水平内边距 paddingStart/End=5dip，高度自适应保持比例
 @Composable
 internal fun DiaryImageTile(
     uri: String,

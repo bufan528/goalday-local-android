@@ -18,18 +18,9 @@ import com.tencent.mmkv.MMKV
 import java.time.LocalDate
 
 /**
- * 日记小组件（原版映射）。
  *
- * 对照原版 `widgetmodule/widget/DiaryAddWidget` + `DiaryWidgetUpdateService`：
  * - 布局即 `R.layout.diary_add_widget`（日期 12sp #EE5C51 + 正文 12sp #4D000000 + 右下角 + 图标），
- *   锁定时换 `R.layout.unlock_diary_add_widget`（同布局 + 锁形遮罩，对照 `getUnlockLayout`）；
- * - 标题=当天日期 `M月d日 EEE`（对照 `TimeUtils "M月d日 ccc"`）；
- * - 正文=今天日记正文去 `<img>` 标签后截前 50 字（对照 `WidgetUtils.formatStr(content, 50)`），
- *   为空回落 `@string/appwidget_today_want_write`（对照布局默认值与刷新服务）；
- * - 点整块进日记（对照 `cur_pos=0` 跳主界面；开发版用记录 Tab 直达）；
- * - API 31+ 固定根高 155dp（对照 `setViewLayoutHeight(root, 155dp)`）。
  *
- * 锁定语义：原版未解锁（VIP）时显示锁形遮罩；本地版无 VIP 门槛，恒为解锁（对照 QuickDiary 的"无 VIP 锁"），
  * 锁分支仅保留结构对等（`isDiaryWidgetLocked()`）。
  */
 class DiaryAddWidgetProvider : AppWidgetProvider() {
@@ -58,17 +49,14 @@ class DiaryAddWidgetProvider : AppWidgetProvider() {
 
         private val WEEKDAY_NAMES = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
 
-        /** 本地版恒解锁（对照原版 VIP 锁形遮罩；无门槛故恒 false，分支保留对等）。 */
         internal fun isDiaryWidgetLocked(): Boolean = false
 
-        /** 标题：M月d日 EEE（对照原版 `"M月d日 ccc"`，如 9月16日 周三）。 */
         internal fun diaryWidgetTitle(date: LocalDate): String {
             val weekday = WEEKDAY_NAMES.getOrElse(date.dayOfWeek.value - 1) { "" }
             return "${date.monthValue}月${date.dayOfMonth}日 $weekday"
         }
 
         /**
-         * 日记存储原文取用户正文（对照 `diaryUserText`：无 `# ` 结构即整段原文，
          * 否则取 `# 富文本` 分区到下一分区分界）。
          */
         internal fun diaryWidgetUserText(raw: String): String {
@@ -87,11 +75,6 @@ class DiaryAddWidgetProvider : AppWidgetProvider() {
             }
             return lines.subList(startIdx + 1, endIdx).joinToString("\n").trim()
         }
-
-        /**
-         * 正文成块：去 `<img>` 标签后截前 50 字（对照 `WidgetUtils.formatStr(content, 50)`）；
-         * 为空回落占位文案（对照 `appwidget_today_want_write`）。
-         */
         internal fun diaryWidgetContent(rawDiary: String, placeholder: String): String {
             val text = diaryWidgetUserText(rawDiary)
             if (text.isBlank()) return placeholder
@@ -126,7 +109,6 @@ class DiaryAddWidgetProvider : AppWidgetProvider() {
 
         private fun RemoteViews.applyFixedHeight(context: Context) {
             if (Build.VERSION.SDK_INT >= 31) {
-                // 对照原版 setViewLayoutHeight(root, 155dp→px, 0=PX)
                 val px = TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_DIP,
                     WIDGET_HEIGHT_DP,

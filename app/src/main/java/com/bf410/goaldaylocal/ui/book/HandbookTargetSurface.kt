@@ -71,7 +71,7 @@ import com.bf410.goaldaylocal.R
 import com.bf410.goaldaylocal.data.ScheduleEntry
 import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -107,7 +107,6 @@ internal fun HandbookTargetReplicaPage(
         null -> 0f
     }
     val alpha = (1f - eased * 0.08f).coerceIn(0.92f, 1f)
-    // 目标页三种展示模式选项（对齐原版 target_detail_options）
     var showCompleted by rememberSaveable(pageIndex) { mutableStateOf(false) }
     var showCompletionTimeAndDiary by rememberSaveable(pageIndex) { mutableStateOf(false) }
     var showSequenceNumber by rememberSaveable(pageIndex) { mutableStateOf(false) }
@@ -340,7 +339,6 @@ internal fun TargetDetailReplicaPage(
             val meta = targetItemMeta[item] ?: TargetItemMeta()
             var noteDraft by remember(item, meta.note) { mutableStateOf(meta.note) }
             val isSelected = selectedItem == item
-            // 对照 item_target_detail.xml：SwipeRevealLayout 从右向左滑动露出编辑(黑)+删除(#ED8888)
             val scope = rememberCoroutineScope()
             var swipeOffset by remember(item) { mutableFloatStateOf(0f) }
             val density = LocalDensity.current
@@ -514,7 +512,6 @@ internal fun TargetDetailReplicaPage(
                             )
                         }
                         // P1-3：截止日期常驻显示（轻量信息），调度元信息已移到上方行
-                        // 对照原版 item_target_detail.xml：deadline 标签 marginBottom=13.0dip
                         meta.deadlineDay?.let {
                             Text(
                                 "截止 ${it}日",
@@ -544,7 +541,7 @@ internal fun TargetDetailReplicaPage(
                     }
                 }
                 // P1-3 大修：备注框 + chip 行默认折叠，点击"展开"才显示
-                // 原代码每项都常驻 BasicTextField + 6 个 chip，10+ 交互元素像数据看板
+                // 避免每项常驻 BasicTextField + 6 个 chip，10+ 交互元素像数据看板
                 // 折叠后每项仅 5-6 个元素（编号/勾选/标题/调度元信息/截止/展开按钮），回归手账节奏
                 if (expandedItem == item) {
                     BasicTextField(
@@ -585,7 +582,6 @@ internal fun TargetDetailReplicaPage(
                         TextActionButton("查看详情", GoaldayDesign.adaptiveInkSecondary) { onOpenTargetDetail(item) }
                     }
                 }
-                // 对照 item_target_detail.xml：底部 4dp 分隔线，向下偏移 3dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -626,7 +622,6 @@ internal fun TargetDetailReplicaPage(
                 }
             })
         }
-        // 对照原版 activity_target_detail.xml：选中目标项后底部显示 46dp 操作栏
         selectedItem?.let { item ->
             TargetBottomActionBar(
                 selectedItem = item,
@@ -657,7 +652,6 @@ internal fun TargetDetailReplicaPage(
     }
 }
 
-// 对照原版 activity_target_detail.xml cl_bottom_board：46dip 白底，
 // 左侧日期标签（bg_target_detail_date, bgTint=#CFF6F6F6）+ 1dp 分隔线 + 置顶/完成/删除
 @Composable
 private fun TargetBottomActionBar(

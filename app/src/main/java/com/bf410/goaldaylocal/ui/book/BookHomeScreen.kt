@@ -81,10 +81,10 @@ import com.bf410.goaldaylocal.data.TargetItemMeta
 import com.bf410.goaldaylocal.data.TargetPage
 import com.bf410.goaldaylocal.data.TopicBook
 import com.bf410.goaldaylocal.ui.inspiration.InspirationScreen
-import com.bf410.goaldaylocal.ui.replica.GoaldayDesign
-import com.bf410.goaldaylocal.ui.replica.GoaldaySegmentBar
-import com.bf410.goaldaylocal.ui.replica.GoaldayTopBar
-import com.bf410.goaldaylocal.ui.replica.LocalGoaldayDarkMode
+import com.bf410.goaldaylocal.ui.design.GoaldayDesign
+import com.bf410.goaldaylocal.ui.design.GoaldaySegmentBar
+import com.bf410.goaldaylocal.ui.design.GoaldayTopBar
+import com.bf410.goaldaylocal.ui.design.LocalGoaldayDarkMode
 
 private val bookPalette = GoaldayDesign.BookCoverPalette
 
@@ -141,8 +141,7 @@ fun BookHomeScreen(
     val hasBooks = uiState.books.isNotEmpty()
     val landingBookIndex = remember(uiState.books, entryMode) { entryLandingBookIndex(uiState.books, entryMode) }
     // P0-5 修复：HANDBOOK/DIARY 模式下优先用 landingBookIndex 渲染，避免入口 loading 闪烁
-    // 原代码在 selectedBookIndex != landingBookIndex 时 return loading，进入时短暂闪烁
-    // 现在直接用 landingBookIndex 渲染，LaunchedEffect 后台同步 selectedBookIndex，无闪烁
+    // 直接用 landingBookIndex 渲染，LaunchedEffect 后台同步 selectedBookIndex，无闪烁
     val safeBookIndex = if (entryMode == BookEntryMode.HANDBOOK || entryMode == BookEntryMode.DIARY) {
         landingBookIndex.coerceIn(0, (uiState.books.lastIndex).coerceAtLeast(0))
     } else {
@@ -176,10 +175,8 @@ fun BookHomeScreen(
             viewModel.selectBook(landingBookIndex)
         }
     }
-    // P0-5 修复：删除原 loading return 块
-    // 原代码在此处 return "正在打开本地手账..."，但 selectedBookIndex 与 landingBookIndex
-    // 的短暂不一致会导致进入时 loading 闪烁。现已让 safeBookIndex 直接用 landingBookIndex
-    // 渲染正确内容，LaunchedEffect 在后台同步 viewModel.selectedBookIndex，无需 loading 中转
+    // P0-5 修复：safeBookIndex 直接用 landingBookIndex 渲染正确内容，
+    // LaunchedEffect 在后台同步 viewModel.selectedBookIndex，无需 loading 中转
 
     when (entryMode) {
         BookEntryMode.INSPIRATION -> {
@@ -1073,7 +1070,6 @@ private fun BookDetailView(
                 viewModel = viewModel,
                 onBack = onBackToLibrary,
                 onOpenDate = { date, isSchedule ->
-                    // 对照原版：点书页跳回主界面（日程页→周 Tab，日记页→记录 Tab直编态）
                     com.bf410.goaldaylocal.ui.main.MainUiBridge.go(
                         date,
                         if (isSchedule) com.bf410.goaldaylocal.ui.main.MainSubTab.WEEK
@@ -1898,7 +1894,6 @@ private fun MonthPageContent(
     onSwitchToWeek: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 对照原版 fragment_monthly_schedule.xml：月视图固定使用浅色主题（#FDFAF6 背景），
     // 不跟随系统/应用暗色模式，避免在暗色设备上变成深棕/black 全屏。
     CompositionLocalProvider(LocalGoaldayDarkMode provides false) {
         if (page !is SchedulePage) {
@@ -2546,6 +2541,5 @@ private fun RenamePageDialog(
         },
     )
 }
-
 
 
